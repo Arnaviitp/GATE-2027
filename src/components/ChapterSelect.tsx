@@ -92,6 +92,7 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
     () => questions.filter((q) => q.sourceGroup === 'chapter'),
     [questions]
   );
+  const mockQuestionsCount = questions.length - bankQuestions.length;
 
   // Top 50 matching Part 6 ranking from PDF
   const top50Questions = useMemo(() => {
@@ -306,7 +307,7 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
           <input
             type="text"
             className="search-input"
-            placeholder="Search questions by ID (e.g. OS-15, DL-02, M3-Q63), topic, or PYQ..."
+            placeholder="Search questions by ID (e.g. EM001, OS-15, M3-Q63), topic, or PYQ..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -481,7 +482,7 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
       <section className="chapters-section" aria-label="Quick Launch Sets">
         <div className="section-heading">
           <h2>2. Quick Launch &mdash; High-Yield &amp; Combined Sets</h2>
-          <span className="section-hint">Source: GATE_CSE_2027_High_Probability_Question_Bank.pdf</span>
+          <span className="section-hint">Merged &amp; deduplicated from both GATE CSE 2027 PDFs</span>
         </div>
 
         <div className="featured-grid-3">
@@ -557,9 +558,9 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
                 <span className="count-pill">{questions.reduce((s, q) => s + q.marks, 0)} Marks</span>
               </div>
             </div>
-            <h3>Complete PDF Bank (495 Qs)</h3>
+            <h3>Complete Question Bank ({questions.length} Qs)</h3>
             <p>
-              Every extracted question from the entire 583-page PDF &mdash; all 300 subject questions plus all 195 mock test questions.
+              All deduplicated questions across both PDFs &mdash; {bankQuestions.length} subject questions plus {mockQuestionsCount} mock test questions.
             </p>
             <div className="fc-footer">
               <span className="fc-meta">
@@ -570,7 +571,7 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
                 className="btn btn-secondary btn-sm"
                 disabled={allPdfStats.matchingCount === 0}
                 onClick={() =>
-                  launchScope('all_pdf', 'Complete PDF Bank (All 495 Questions)', questions)
+                  launchScope('all_pdf', `Complete PDF Bank (All ${questions.length} Questions)`, questions)
                 }
               >
                 <Play size={14} /> Start ({allPdfStats.matchingCount})
@@ -583,8 +584,8 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
       {/* Subject Chapters Grid */}
       <section className="chapters-section" aria-label="Subject Chapters">
         <div className="section-heading">
-          <h2>3. Subject-Wise Chapters (12 Chapters &bull; 300 Questions)</h2>
-          <span className="section-hint">Part 2 Question Bank &amp; Part 5 Detailed Solutions</span>
+          <h2>3. Subject-Wise Chapters ({subjectChapters.length} Chapters &bull; {bankQuestions.length} Questions)</h2>
+          <span className="section-hint">Unique questions merged from both PDF banks with beginner AI simplifier</span>
         </div>
 
         <div className="chapter-grid">

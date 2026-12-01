@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -7,7 +7,13 @@ import {
   ChevronUp,
   Clock,
   FileText,
+  KeyRound,
   Lightbulb,
+  Loader2,
+  RefreshCw,
+  Send,
+  Sparkles,
+  Wand2,
   XCircle,
   Zap,
 } from 'lucide-react';
@@ -20,6 +26,13 @@ import {
   getQuestionEarnedMarks,
   isAnswerProvided,
 } from '../utils/grading';
+import {
+  buildOfflineBeginnerGuide,
+  generateBeginnerGuide,
+  loadSavedAiKey,
+  saveAiKey,
+  type BeginnerGuide,
+} from '../utils/beginnerSimplifier';
 import { MathHtml } from './MathHtml';
 
 interface SolutionPanelProps {
@@ -27,8 +40,29 @@ interface SolutionPanelProps {
   userAnswer: UserAnswer | undefined;
 }
 
+const QUICK_PROMPTS = [
+  'Give me a real-world analogy',
+  'Explain every symbol & formula simply',
+  'Why are the other options wrong?',
+];
+
 export const SolutionPanel: React.FC<SolutionPanelProps> = ({ question, userAnswer }) => {
   const [showMeta, setShowMeta] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [guide, setGuide] = useState<BeginnerGuide | null>(null);
+  const [customPrompt, setCustomPrompt] = useState('');
+  const [showKeyBox, setShowKeyBox] = useState(false);
+  const [keyInput, setKeyInput] = useState(() => loadSavedAiKey());
+  const [keyNotice, setKeyNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAiOpen(false);
+    setAiLoading(false);
+    setGuide(null);
+    setCustomPrompt('');
+    setShowMeta(false);
+  }, [question.id]);
 
   const provided = isAnswerProvided(question, userAnswer);
   const isCorrect = provided && checkAnswer(question, userAnswer);
@@ -44,6 +78,60 @@ export const SolutionPanel: React.FC<SolutionPanelProps> = ({ question, userAnsw
       sol.why_correct);
 
   const oaEntries = sol?.options_analysis ? Object.entries(sol.options_analysis) : [];
+
+  const handleOpenSimplify = async (opts?: {
+    preferLiveAi?: boolean;
+    customRequest?: string;
+    forceRefresh?: boolean;
+  }) => {
+    setAiOpen(true);
+    setAiLoading(true);
+    try {
+      const result = await generateBeginnerGuide(question, {
+        preferLiveAi: opts?.preferLiveAi ?? true,
+        customRequest: opts?.customRequest ?? '',
+        forceRefresh: opts?.forceRefresh ?? false,
+      });
+      setGuide(result);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleToggleAi = () => {
+    if (aiOpen) {
+      setAiOpen(false);
+      return;
+    }
+    if (guide) {
+      setAiOpen(true);
+      return;
+    }
+    void handleOpenSimplify({ preferLiveAi: true });
+  };
+
+  const handleInstantOffline = () => {
+    setAiOpen(true);
+    setAiLoading(false);
+    setGuide(buildOfflineBeginnerGuide(question));
+  };
+
+  const handleCustomSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customPrompt.trim() || aiLoading) return;
+    void handleOpenSimplify({
+      preferLiveAi: true,
+      customRequest: customPrompt.trim(),
+      forceRefresh: true,
+    });
+  };
+
+  const handleSaveKey = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveAiKey(keyInput);
+    setKeyNotice(keyInput.trim() ? 'API key saved in browser storage.' : 'API key cleared.');
+    window.setTimeout(() => setKeyNotice(null), 2500);
+  };
 
   return (
     <section className="solution-card fade-in" aria-label="Answer Feedback and Solution">
@@ -99,7 +187,156 @@ export const SolutionPanel: React.FC<SolutionPanelProps> = ({ question, userAnsw
             <h4>
               <BookOpen size={17} /> Detailed PDF Solution
             </h4>
+
+            <div className="sol-header-actions">
+              <button
+                type="button"
+                className={`btn btn-sm btn-ai-simplify ${aiOpen ? 'is-active' : ''}`}
+                onClick={handleToggleAi}
+                title="Simplify this solution into beginner-friendly plain English"
+              >
+                <Sparkles size={15} />
+                <span>{aiOpen ? 'Hide Beginner Guide' : 'Simplify for Beginners (AI)'}</span>
+              </button>
+            </div>
           </div>
+
+          {aiOpen && (
+            <div className="ai-simplify-card fade-in" aria-live="polite">
+              <div className="ai-card-head">
+                <div className="ai-card-title-group">
+                  <Wand2 size={16} className="text-primary" />
+                  <strong>Beginner-Friendly Simplified Explanation</strong>
+                  {guide && (
+                    <span className={`ai-source-badge ${guide.source === 'gemini' ? 'is-live' : 'is-offline'}`}>
+                      {guide.source === 'gemini'
+                        ? `Gemini AI (${guide.model || 'flash'})`
+                        : 'Instant Guide (No API Key)'}
+                    </span>
+                  )}
+                </div>
+
+                <div className="ai-card-controls">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={handleInstantOffline}
+                    disabled={aiLoading}
+                    title="Use built-in instant plain-English simplifier (works offline, no API needed)"
+                  >
+                    Instant (No API)
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => void handleOpenSimplify({ preferLiveAi: true, forceRefresh: true })}
+                    disabled={aiLoading}
+                    title="Re-generate with Gemini AI"
+                  >
+                    <RefreshCw size={13} className={aiLoading ? 'spin-icon' : ''} /> Retry AI
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-ghost btn-sm ${showKeyBox ? 'is-active' : ''}`}
+                    onClick={() => setShowKeyBox((v) => !v)}
+                    title="Optional Gemini API Key Settings"
+                  >
+                    <KeyRound size={13} /> AI Key
+                  </button>
+                </div>
+              </div>
+
+              {showKeyBox && (
+                <form className="ai-key-box fade-in" onSubmit={handleSaveKey}>
+                  <div className="ai-key-help">
+                    Optional: Enter a Google Gemini API key to enable live custom AI explanations locally.
+                    Stored only in your browser&apos;s <code>localStorage</code>. Leave blank to use the
+                    built-in API-free beginner guide or server proxy.
+                  </div>
+                  <div className="ai-key-input-row">
+                    <input
+                      type="password"
+                      className="ai-key-input"
+                      placeholder="Paste Gemini API key (optional)..."
+                      value={keyInput}
+                      onChange={(e) => setKeyInput(e.target.value)}
+                      autoComplete="off"
+                    />
+                    <button type="submit" className="btn btn-primary btn-sm">
+                      Save Key
+                    </button>
+                    {keyInput && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => {
+                          setKeyInput('');
+                          saveAiKey('');
+                          setKeyNotice('API key cleared.');
+                          window.setTimeout(() => setKeyNotice(null), 2500);
+                        }}
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  {keyNotice && <div className="ai-key-notice">{keyNotice}</div>}
+                </form>
+              )}
+
+              {aiLoading ? (
+                <div className="ai-loading">
+                  <Loader2 size={18} className="spin-icon" />
+                  <span>Simplifying solution for beginners...</span>
+                </div>
+              ) : guide ? (
+                <>
+                  {guide.note && <div className="ai-mode-note">{guide.note}</div>}
+                  <div className="ai-guide-body">
+                    <MathHtml html={guide.html} />
+                  </div>
+
+                  <div className="ai-followup-wrap">
+                    <div className="ai-quick-chips">
+                      {QUICK_PROMPTS.map((qp) => (
+                        <button
+                          key={qp}
+                          type="button"
+                          className="ai-chip-btn"
+                          onClick={() => {
+                            setCustomPrompt(qp);
+                            void handleOpenSimplify({
+                              preferLiveAi: true,
+                              customRequest: qp,
+                              forceRefresh: true,
+                            });
+                          }}
+                        >
+                          {qp}
+                        </button>
+                      ))}
+                    </div>
+                    <form className="ai-followup-row" onSubmit={handleCustomSubmit}>
+                      <input
+                        type="text"
+                        className="ai-followup-input"
+                        placeholder="Ask AI to simplify further (e.g. 'explain step 2 like I am new to CS')..."
+                        value={customPrompt}
+                        onChange={(e) => setCustomPrompt(e.target.value)}
+                      />
+                      <button
+                        type="submit"
+                        className="btn btn-primary btn-sm"
+                        disabled={!customPrompt.trim() || aiLoading}
+                      >
+                        <Send size={13} /> Ask
+                      </button>
+                    </form>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          )}
 
           {(sol.concept_tested || sol.prerequisite) && (
             <div className="sol-grid-2">

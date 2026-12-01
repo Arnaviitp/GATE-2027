@@ -6,9 +6,9 @@
     "sectionNumber": "2.1",
     "kind": "chapter",
     "color": "#1d4ed8",
-    "questionCount": 30,
-    "totalMarks": 48,
-    "description": "Part 2.1 • 30 predicted questions from GATE CSE 2027 Question Bank"
+    "questionCount": 45,
+    "totalMarks": 68,
+    "description": "Part 2.1 • 45 predicted questions (30 original bank + 15 added unique questions)"
   },
   {
     "id": "discrete_mathematics",
@@ -17,9 +17,9 @@
     "sectionNumber": "2.2",
     "kind": "chapter",
     "color": "#7c3aed",
-    "questionCount": 20,
-    "totalMarks": 33,
-    "description": "Part 2.2 • 20 predicted questions from GATE CSE 2027 Question Bank"
+    "questionCount": 42,
+    "totalMarks": 73,
+    "description": "Part 2.2 • 42 predicted questions (20 original bank + 22 added unique questions)"
   },
   {
     "id": "digital_logic",
@@ -28,9 +28,9 @@
     "sectionNumber": "2.3",
     "kind": "chapter",
     "color": "#0f766e",
-    "questionCount": 15,
-    "totalMarks": 25,
-    "description": "Part 2.3 • 15 predicted questions from GATE CSE 2027 Question Bank"
+    "questionCount": 30,
+    "totalMarks": 46,
+    "description": "Part 2.3 • 30 predicted questions (15 original bank + 15 added unique questions)"
   },
   {
     "id": "coa",
@@ -39,9 +39,9 @@
     "sectionNumber": "2.4",
     "kind": "chapter",
     "color": "#b45309",
-    "questionCount": 25,
-    "totalMarks": 42,
-    "description": "Part 2.4 • 25 predicted questions from GATE CSE 2027 Question Bank"
+    "questionCount": 50,
+    "totalMarks": 74,
+    "description": "Part 2.4 • 50 predicted questions (25 original bank + 25 added unique questions)"
   },
   {
     "id": "pds",
@@ -50,9 +50,9 @@
     "sectionNumber": "2.5",
     "kind": "chapter",
     "color": "#be123c",
-    "questionCount": 30,
-    "totalMarks": 53,
-    "description": "Part 2.5 • 30 predicted questions from GATE CSE 2027 Question Bank"
+    "questionCount": 63,
+    "totalMarks": 97,
+    "description": "Part 2.5 • 63 predicted questions (30 original bank + 33 added unique questions)"
   },
   {
     "id": "algorithms",
@@ -61,9 +61,9 @@
     "sectionNumber": "2.6",
     "kind": "chapter",
     "color": "#047857",
-    "questionCount": 30,
-    "totalMarks": 54,
-    "description": "Part 2.6 • 30 predicted questions from GATE CSE 2027 Question Bank"
+    "questionCount": 61,
+    "totalMarks": 99,
+    "description": "Part 2.6 • 61 predicted questions (30 original bank + 31 added unique questions)"
   },
   {
     "id": "toc",
@@ -72,9 +72,9 @@
     "sectionNumber": "2.7",
     "kind": "chapter",
     "color": "#4338ca",
-    "questionCount": 25,
-    "totalMarks": 42,
-    "description": "Part 2.7 • 25 predicted questions from GATE CSE 2027 Question Bank"
+    "questionCount": 51,
+    "totalMarks": 82,
+    "description": "Part 2.7 • 51 predicted questions (25 original bank + 26 added unique questions)"
   },
   {
     "id": "compiler_design",
@@ -83,9 +83,9 @@
     "sectionNumber": "2.8",
     "kind": "chapter",
     "color": "#9333ea",
-    "questionCount": 20,
-    "totalMarks": 34,
-    "description": "Part 2.8 • 20 predicted questions from GATE CSE 2027 Question Bank"
+    "questionCount": 43,
+    "totalMarks": 66,
+    "description": "Part 2.8 • 43 predicted questions (20 original bank + 23 added unique questions)"
   },
   {
     "id": "operating_systems",
@@ -94,9 +94,9 @@
     "sectionNumber": "2.9",
     "kind": "chapter",
     "color": "#0369a1",
-    "questionCount": 30,
-    "totalMarks": 48,
-    "description": "Part 2.9 • 30 predicted questions from GATE CSE 2027 Question Bank"
+    "questionCount": 65,
+    "totalMarks": 99,
+    "description": "Part 2.9 • 65 predicted questions (30 original bank + 35 added unique questions)"
   },
   {
     "id": "dbms",
@@ -105,9 +105,9 @@
     "sectionNumber": "2.10",
     "kind": "chapter",
     "color": "#c2410c",
-    "questionCount": 25,
-    "totalMarks": 40,
-    "description": "Part 2.10 • 25 predicted questions from GATE CSE 2027 Question Bank"
+    "questionCount": 54,
+    "totalMarks": 82,
+    "description": "Part 2.10 • 54 predicted questions (25 original bank + 29 added unique questions)"
   },
   {
     "id": "computer_networks",
@@ -116,9 +116,9 @@
     "sectionNumber": "2.11",
     "kind": "chapter",
     "color": "#0d9488",
-    "questionCount": 25,
-    "totalMarks": 40,
-    "description": "Part 2.11 • 25 predicted questions from GATE CSE 2027 Question Bank"
+    "questionCount": 47,
+    "totalMarks": 74,
+    "description": "Part 2.11 • 47 predicted questions (25 original bank + 22 added unique questions)"
   },
   {
     "id": "general_aptitude",
@@ -127,9 +127,9 @@
     "sectionNumber": "2.12",
     "kind": "chapter",
     "color": "#475569",
-    "questionCount": 25,
-    "totalMarks": 41,
-    "description": "Part 2.12 • 25 predicted questions from GATE CSE 2027 Question Bank"
+    "questionCount": 57,
+    "totalMarks": 89,
+    "description": "Part 2.12 • 57 predicted questions (25 original bank + 32 added unique questions)"
   },
   {
     "id": "mock_1",
