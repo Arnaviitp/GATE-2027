@@ -1,0 +1,170 @@
+[
+  {
+    "id": "engineering_mathematics",
+    "name": "Engineering Mathematics",
+    "shortCode": "EM",
+    "sectionNumber": "2.1",
+    "kind": "chapter",
+    "color": "#1d4ed8",
+    "questionCount": 30,
+    "totalMarks": 48,
+    "description": "Part 2.1 • 30 predicted questions from GATE CSE 2027 Question Bank"
+  },
+  {
+    "id": "discrete_mathematics",
+    "name": "Discrete Mathematics",
+    "shortCode": "DM",
+    "sectionNumber": "2.2",
+    "kind": "chapter",
+    "color": "#7c3aed",
+    "questionCount": 20,
+    "totalMarks": 33,
+    "description": "Part 2.2 • 20 predicted questions from GATE CSE 2027 Question Bank"
+  },
+  {
+    "id": "digital_logic",
+    "name": "Digital Logic",
+    "shortCode": "DL",
+    "sectionNumber": "2.3",
+    "kind": "chapter",
+    "color": "#0f766e",
+    "questionCount": 15,
+    "totalMarks": 25,
+    "description": "Part 2.3 • 15 predicted questions from GATE CSE 2027 Question Bank"
+  },
+  {
+    "id": "coa",
+    "name": "Computer Organization and Architecture",
+    "shortCode": "COA",
+    "sectionNumber": "2.4",
+    "kind": "chapter",
+    "color": "#b45309",
+    "questionCount": 25,
+    "totalMarks": 42,
+    "description": "Part 2.4 • 25 predicted questions from GATE CSE 2027 Question Bank"
+  },
+  {
+    "id": "pds",
+    "name": "Programming and Data Structures",
+    "shortCode": "PDS",
+    "sectionNumber": "2.5",
+    "kind": "chapter",
+    "color": "#be123c",
+    "questionCount": 30,
+    "totalMarks": 53,
+    "description": "Part 2.5 • 30 predicted questions from GATE CSE 2027 Question Bank"
+  },
+  {
+    "id": "algorithms",
+    "name": "Algorithms",
+    "shortCode": "ALG",
+    "sectionNumber": "2.6",
+    "kind": "chapter",
+    "color": "#047857",
+    "questionCount": 30,
+    "totalMarks": 54,
+    "description": "Part 2.6 • 30 predicted questions from GATE CSE 2027 Question Bank"
+  },
+  {
+    "id": "toc",
+    "name": "Theory of Computation",
+    "shortCode": "TOC",
+    "sectionNumber": "2.7",
+    "kind": "chapter",
+    "color": "#4338ca",
+    "questionCount": 25,
+    "totalMarks": 42,
+    "description": "Part 2.7 • 25 predicted questions from GATE CSE 2027 Question Bank"
+  },
+  {
+    "id": "compiler_design",
+    "name": "Compiler Design",
+    "shortCode": "CD",
+    "sectionNumber": "2.8",
+    "kind": "chapter",
+    "color": "#9333ea",
+    "questionCount": 20,
+    "totalMarks": 34,
+    "description": "Part 2.8 • 20 predicted questions from GATE CSE 2027 Question Bank"
+  },
+  {
+    "id": "operating_systems",
+    "name": "Operating Systems",
+    "shortCode": "OS",
+    "sectionNumber": "2.9",
+    "kind": "chapter",
+    "color": "#0369a1",
+    "questionCount": 30,
+    "totalMarks": 48,
+    "description": "Part 2.9 • 30 predicted questions from GATE CSE 2027 Question Bank"
+  },
+  {
+    "id": "dbms",
+    "name": "Database Management Systems",
+    "shortCode": "DBMS",
+    "sectionNumber": "2.10",
+    "kind": "chapter",
+    "color": "#c2410c",
+    "questionCount": 25,
+    "totalMarks": 40,
+    "description": "Part 2.10 • 25 predicted questions from GATE CSE 2027 Question Bank"
+  },
+  {
+    "id": "computer_networks",
+    "name": "Computer Networks",
+    "shortCode": "CN",
+    "sectionNumber": "2.11",
+    "kind": "chapter",
+    "color": "#0d9488",
+    "questionCount": 25,
+    "totalMarks": 40,
+    "description": "Part 2.11 • 25 predicted questions from GATE CSE 2027 Question Bank"
+  },
+  {
+    "id": "general_aptitude",
+    "name": "General Aptitude",
+    "shortCode": "GA",
+    "sectionNumber": "2.12",
+    "kind": "chapter",
+    "color": "#475569",
+    "questionCount": 25,
+    "totalMarks": 41,
+    "description": "Part 2.12 • 25 predicted questions from GATE CSE 2027 Question Bank"
+  },
+  {
+    "id": "mock_1",
+    "name": "Mock Test 1",
+    "shortCode": "M1",
+    "sectionNumber": "7.1",
+    "kind": "mock",
+    "color": "#1e3a8a",
+    "questionCount": 65,
+    "totalMarks": 100,
+    "durationMinutes": 180,
+    "description": "GATE CSE 2027 – Predicted Mock Test 1 (Balanced Standard IIT Pattern)"
+  },
+  {
+    "id": "mock_2",
+    "name": "Mock Test 2",
+    "shortCode": "M2",
+    "sectionNumber": "7.2",
+    "kind": "mock",
+    "color": "#312e81",
+    "questionCount": 65,
+    "totalMarks": 100,
+    "durationMinutes": 180,
+    "description": "GATE CSE 2027 – Predicted Mock Test 2 (Conceptual & MSQ-Intensive Paper)"
+  },
+  {
+    "id": "mock_3",
+    "name": "Mock Test 3",
+    "shortCode": "M3",
+    "sectionNumber": "7.3",
+    "kind": "mock",
+    "color": "#0f766e",
+    "questionCount": 65,
+    "totalMarks": 100,
+    "durationMinutes": 180,
+    "description": "GATE CSE 2027 – Predicted Mock Test 3 (High-Difficulty NAT-Heavy Rank-Decider Paper)"
+  }
+]

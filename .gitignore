@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.vite/
+tsconfig.tsbuildinfo
+*.local
+scripts/extracted/
