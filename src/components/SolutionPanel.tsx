@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -55,13 +55,21 @@ export const SolutionPanel: React.FC<SolutionPanelProps> = ({ question, userAnsw
   const [showKeyBox, setShowKeyBox] = useState(false);
   const [keyInput, setKeyInput] = useState(() => loadSavedAiKey());
   const [keyNotice, setKeyNotice] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const activeQuestionIdRef = useRef(question.id);
 
   useEffect(() => {
+    activeQuestionIdRef.current = question.id;
+    abortRef.current?.abort();
+    abortRef.current = null;
     setAiOpen(false);
     setAiLoading(false);
     setGuide(null);
     setCustomPrompt('');
     setShowMeta(false);
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [question.id]);
 
   const provided = isAnswerProvided(question, userAnswer);
@@ -84,17 +92,38 @@ export const SolutionPanel: React.FC<SolutionPanelProps> = ({ question, userAnsw
     customRequest?: string;
     forceRefresh?: boolean;
   }) => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+
     setAiOpen(true);
+    setGuide((prev) => prev ?? buildOfflineBeginnerGuide(question));
+
+    if (opts?.preferLiveAi === false) {
+      setAiLoading(false);
+      setGuide(buildOfflineBeginnerGuide(question));
+      return;
+    }
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqQuestionId = question.id;
     setAiLoading(true);
     try {
       const result = await generateBeginnerGuide(question, {
-        preferLiveAi: opts?.preferLiveAi ?? true,
+        preferLiveAi: true,
         customRequest: opts?.customRequest ?? '',
         forceRefresh: opts?.forceRefresh ?? false,
+        signal: controller.signal,
       });
+      if (controller.signal.aborted || activeQuestionIdRef.current !== reqQuestionId) {
+        return;
+      }
       setGuide(result);
     } finally {
-      setAiLoading(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setAiLoading(false);
+      }
     }
   };
 
@@ -111,6 +140,8 @@ export const SolutionPanel: React.FC<SolutionPanelProps> = ({ question, userAnsw
   };
 
   const handleInstantOffline = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
     setAiOpen(true);
     setAiLoading(false);
     setGuide(buildOfflineBeginnerGuide(question));
@@ -214,6 +245,11 @@ export const SolutionPanel: React.FC<SolutionPanelProps> = ({ question, userAnsw
                         : 'Instant Guide (No API Key)'}
                     </span>
                   )}
+                  {aiLoading && (
+                    <span className="ai-source-badge is-enhancing">
+                      <Loader2 size={12} className="spin-icon" /> Enhancing with AI...
+                    </span>
+                  )}
                 </div>
 
                 <div className="ai-card-controls">
@@ -221,8 +257,7 @@ export const SolutionPanel: React.FC<SolutionPanelProps> = ({ question, userAnsw
                     type="button"
                     className="btn btn-ghost btn-sm"
                     onClick={handleInstantOffline}
-                    disabled={aiLoading}
-                    title="Use built-in instant plain-English simplifier (works offline, no API needed)"
+                    title="Use built-in instant plain-English simplifier immediately (works offline, no API needed)"
                   >
                     Instant (No API)
                   </button>
@@ -284,12 +319,7 @@ export const SolutionPanel: React.FC<SolutionPanelProps> = ({ question, userAnsw
                 </form>
               )}
 
-              {aiLoading ? (
-                <div className="ai-loading">
-                  <Loader2 size={18} className="spin-icon" />
-                  <span>Simplifying solution for beginners...</span>
-                </div>
-              ) : guide ? (
+              {guide ? (
                 <>
                   {guide.note && <div className="ai-mode-note">{guide.note}</div>}
                   <div className="ai-guide-body">
@@ -334,6 +364,11 @@ export const SolutionPanel: React.FC<SolutionPanelProps> = ({ question, userAnsw
                     </form>
                   </div>
                 </>
+              ) : aiLoading ? (
+                <div className="ai-loading">
+                  <Loader2 size={18} className="spin-icon" />
+                  <span>Simplifying solution for beginners...</span>
+                </div>
               ) : null}
             </div>
           )}

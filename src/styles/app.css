@@ -1078,6 +1078,14 @@ body {
   background: var(--primary-soft);
   color: var(--primary);
 }
+.ai-source-badge.is-enhancing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
 .ai-key-box {
   background: var(--surface);
   border: 1px solid var(--border);

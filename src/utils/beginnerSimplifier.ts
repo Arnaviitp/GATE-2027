@@ -5,11 +5,12 @@ const AI_KEY_STORAGE = 'gate_cse_2027_gemini_key_v1';
 const AI_CACHE_STORAGE = 'gate_cse_2027_ai_simplify_cache_v1';
 
 const GEMINI_MODELS = [
+  'gemini-flash-lite-latest',
   'gemini-3.8-flash',
   'gemini-flash-latest',
-  'gemini-3.6-flash',
-  'gemma-4-31b-it',
 ];
+
+const CLIENT_TIMEOUT_MS = 7500;
 
 export interface BeginnerGuide {
   source: 'gemini' | 'offline';
@@ -484,9 +485,38 @@ ${stepsText}
 Common Mistake: ${htmlToReadableText(sol?.common_mistakes || '')}`;
 }
 
-async function callGeminiDirect(prompt: string, apiKey: string): Promise<{ text: string; model: string }> {
+function combineSignalWithTimeout(externalSignal: AbortSignal | undefined, timeoutMs: number): {
+  signal: AbortSignal;
+  cleanup: () => void;
+} {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(new Error('Request timed out')), timeoutMs);
+  const onExternalAbort = () => controller.abort(externalSignal?.reason);
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort(externalSignal.reason);
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      window.clearTimeout(timer);
+      externalSignal?.removeEventListener('abort', onExternalAbort);
+    },
+  };
+}
+
+async function callGeminiDirect(
+  prompt: string,
+  apiKey: string,
+  externalSignal?: AbortSignal
+): Promise<{ text: string; model: string }> {
   let lastErr = 'Gemini API request failed';
   for (const model of GEMINI_MODELS) {
+    if (externalSignal?.aborted) throw new Error('Cancelled');
+    const { signal, cleanup } = combineSignalWithTimeout(externalSignal, 4500);
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         model
@@ -494,9 +524,10 @@ async function callGeminiDirect(prompt: string, apiKey: string): Promise<{ text:
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal,
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 1200 },
+          generationConfig: { temperature: 0.35, maxOutputTokens: 900 },
         }),
       });
       if (res.ok) {
@@ -515,37 +546,57 @@ async function callGeminiDirect(prompt: string, apiKey: string): Promise<{ text:
         }
       }
     } catch (e) {
+      if (externalSignal?.aborted) throw new Error('Cancelled');
       lastErr = e instanceof Error ? e.message : String(e);
       if (/API key|permission|403|401/i.test(lastErr)) throw new Error(lastErr);
+    } finally {
+      cleanup();
     }
   }
   throw new Error(lastErr);
 }
 
-async function callServerProxy(prompt: string): Promise<{ text: string; model: string }> {
+async function callServerProxy(
+  prompt: string,
+  externalSignal?: AbortSignal
+): Promise<{ text: string; model: string }> {
   const endpoints = ['/api/simplify-solution', '/.netlify/functions/simplify-solution'];
   let lastErr = 'Server AI proxy unavailable';
 
   for (const endpoint of endpoints) {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt }),
-    });
+    if (externalSignal?.aborted) throw new Error('Cancelled');
+    const { signal, cleanup } = combineSignalWithTimeout(externalSignal, CLIENT_TIMEOUT_MS);
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal,
+        body: JSON.stringify({ prompt }),
+      });
 
-    if (res.status === 404) {
-      lastErr = `Endpoint ${endpoint} not found`;
-      continue;
+      if (res.status === 404) {
+        lastErr = `Endpoint ${endpoint} not found`;
+        continue;
+      }
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || `HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      if (!data?.text) throw new Error('Empty AI response');
+      return { text: data.text, model: data.model || 'gemini' };
+    } catch (err) {
+      if (externalSignal?.aborted) throw new Error('Cancelled');
+      if (err instanceof Error && err.name === 'AbortError') {
+        lastErr = 'AI server timed out';
+        break;
+      }
+      throw err;
+    } finally {
+      cleanup();
     }
-
-    if (!res.ok) {
-      const errData = await res.json().catch(() => null);
-      throw new Error(errData?.error || `HTTP ${res.status}`);
-    }
-
-    const data = await res.json();
-    if (!data?.text) throw new Error('Empty AI response');
-    return { text: data.text, model: data.model || 'gemini' };
   }
 
   throw new Error(lastErr);
@@ -558,9 +609,14 @@ async function callServerProxy(prompt: string): Promise<{ text: string; model: s
  */
 export async function generateBeginnerGuide(
   question: Question,
-  options: { preferLiveAi?: boolean; customRequest?: string; forceRefresh?: boolean } = {}
+  options: {
+    preferLiveAi?: boolean;
+    customRequest?: string;
+    forceRefresh?: boolean;
+    signal?: AbortSignal;
+  } = {}
 ): Promise<BeginnerGuide> {
-  const { preferLiveAi = true, customRequest = '', forceRefresh = false } = options;
+  const { preferLiveAi = true, customRequest = '', forceRefresh = false, signal } = options;
   const cacheKey = `${question.id}::${customRequest.trim().toLowerCase()}`;
 
   if (!forceRefresh) {
@@ -576,8 +632,8 @@ export async function generateBeginnerGuide(
 
     try {
       const res = savedKey
-        ? await callGeminiDirect(prompt, savedKey)
-        : await callServerProxy(prompt);
+        ? await callGeminiDirect(prompt, savedKey, signal)
+        : await callServerProxy(prompt, signal);
       const guide: BeginnerGuide = {
         source: 'gemini',
         model: res.model,

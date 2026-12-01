@@ -1,9 +1,10 @@
 const GEMINI_MODELS = [
+  'gemini-flash-lite-latest',
   'gemini-3.8-flash',
   'gemini-flash-latest',
-  'gemini-3.6-flash',
-  'gemma-4-31b-it',
 ];
+
+const PER_MODEL_TIMEOUT_MS = 4500;
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
@@ -42,6 +43,8 @@ export default async function handler(req, res) {
   let lastError = 'AI service unavailable';
 
   for (const model of GEMINI_MODELS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PER_MODEL_TIMEOUT_MS);
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         model
@@ -50,11 +53,12 @@ export default async function handler(req, res) {
       const upstream = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: {
-            temperature: 0.4,
-            maxOutputTokens: 1200,
+            temperature: 0.35,
+            maxOutputTokens: 900,
           },
         }),
       });
@@ -78,7 +82,14 @@ export default async function handler(req, res) {
         }
       }
     } catch (err) {
-      lastError = err instanceof Error ? err.message : 'Network error';
+      lastError =
+        err?.name === 'AbortError'
+          ? `Model ${model} timed out`
+          : err instanceof Error
+          ? err.message
+          : 'Network error';
+    } finally {
+      clearTimeout(timer);
     }
   }
 
