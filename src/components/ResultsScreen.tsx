@@ -68,6 +68,8 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
     let bookmarkedCount = 0;
     let maxMarks = 0;
     let earnedMarks = 0;
+    let positiveMarks = 0;
+    let negativeMarks = 0;
     const incorrectIds: string[] = [];
     const bookmarkedIds: string[] = [];
 
@@ -99,6 +101,8 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
         const ok = checkAnswer(q, ans);
         const pts = getQuestionEarnedMarks(q, ans);
         earnedMarks += pts;
+        if (pts > 0) positiveMarks += pts;
+        else if (pts < 0) negativeMarks += Math.abs(pts);
         bySubject[subj].marks += pts;
         if (ok) {
           correct++;
@@ -126,6 +130,8 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
       bookmarkedCount,
       maxMarks,
       earnedMarks,
+      positiveMarks,
+      negativeMarks,
       accuracy,
       scorePct,
       incorrectIds,
@@ -182,6 +188,11 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           <div className="score-caption">
             Net GATE Score ({summary.scorePct}%)
           </div>
+          {summary.negativeMarks > 0 && (
+            <div className="score-breakdown-mini">
+              +{formatMarksValue(summary.positiveMarks)} earned &bull; &minus;{formatMarksValue(summary.negativeMarks)} negative
+            </div>
+          )}
         </div>
       </section>
 

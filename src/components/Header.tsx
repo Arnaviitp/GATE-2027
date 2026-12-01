@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, BookOpen, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, BookOpen, Moon, Sun, Type, Volume2, VolumeX } from 'lucide-react';
 import type { AppView, QuizMode } from '../types';
 
 interface HeaderProps {
@@ -8,8 +8,10 @@ interface HeaderProps {
   scopeLabel?: string;
   theme: 'light' | 'dark';
   soundEnabled: boolean;
+  fontSize: 'normal' | 'large';
   onToggleTheme: () => void;
   onToggleSound: () => void;
+  onToggleFontSize: () => void;
   onGoHome: () => void;
 }
 
@@ -19,8 +21,10 @@ export const Header: React.FC<HeaderProps> = ({
   scopeLabel,
   theme,
   soundEnabled,
+  fontSize,
   onToggleTheme,
   onToggleSound,
+  onToggleFontSize,
   onGoHome,
 }) => {
   const modeLabel =
@@ -61,6 +65,17 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         <div className="header-actions">
+          <button
+            type="button"
+            className={`icon-btn ${fontSize === 'large' ? 'is-active' : ''}`}
+            onClick={onToggleFontSize}
+            aria-label={fontSize === 'large' ? 'Use standard text size' : 'Use large text size'}
+            title={fontSize === 'large' ? 'Text Size: Large (click for Normal)' : 'Text Size: Normal (click for Large)'}
+          >
+            <Type size={17} />
+            <span className="icon-btn-label hide-sm">{fontSize === 'large' ? 'A+' : 'A'}</span>
+          </button>
+
           <button
             type="button"
             className="icon-btn"

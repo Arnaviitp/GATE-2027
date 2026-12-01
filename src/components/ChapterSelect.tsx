@@ -1,18 +1,32 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Bookmark,
   CheckCircle2,
   ClipboardCheck,
+  Download,
   FileSpreadsheet,
+  Flame,
   Layers,
   Play,
   RotateCcw,
+  Search,
+  Shuffle,
   Sparkles,
   Timer,
   Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
-import type { Chapter, GlobalStats, Question, QuizMode, QuizSession, RevisionFilter } from '../types';
+import type {
+  Chapter,
+  GlobalStats,
+  Question,
+  QuestionType,
+  QuizMode,
+  QuizSession,
+  RevisionFilter,
+} from '../types';
 
 interface ChapterSelectProps {
   chapters: Chapter[];
@@ -27,7 +41,27 @@ interface ChapterSelectProps {
     questionIds: string[];
     mode: QuizMode;
     revisionFilter?: RevisionFilter;
+    durationMinutes?: number | null;
+    initialIndex?: number;
   }) => void;
+  onImportStats: (next: GlobalStats) => void;
+  onResetStats: () => void;
+}
+
+const CONF_RANK: Record<string, number> = {
+  'Very High': 4,
+  High: 3,
+  Moderate: 2,
+  Exploratory: 1,
+};
+
+function shuffleIds(ids: string[]): string[] {
+  const arr = [...ids];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
 }
 
 export const ChapterSelect: React.FC<ChapterSelectProps> = ({
@@ -38,42 +72,91 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
   onResumeSession,
   onDiscardSession,
   onStartQuiz,
+  onImportStats,
+  onResetStats,
 }) => {
   const [selectedMode, setSelectedMode] = useState<QuizMode>('practice');
   const [revisionFilter, setRevisionFilter] = useState<RevisionFilter>('both');
+  const [typeFilter, setTypeFilter] = useState<'ALL' | QuestionType>('ALL');
+  const [diffFilter, setDiffFilter] = useState<'ALL' | 'Easy' | 'Moderate' | 'Difficult'>('ALL');
+  const [shuffleOrder, setShuffleOrder] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const subjectChapters = chapters.filter((c) => c.kind === 'chapter');
   const mockChapters = chapters.filter((c) => c.kind === 'mock');
 
-  const bankQuestions = questions.filter((q) => q.sourceGroup === 'chapter');
-  const bookmarkSet = new Set(stats.bookmarks);
+  const bankQuestions = useMemo(
+    () => questions.filter((q) => q.sourceGroup === 'chapter'),
+    [questions]
+  );
+
+  // Top 50 matching Part 6 ranking from PDF
+  const top50Questions = useMemo(() => {
+    return [...bankQuestions]
+      .sort((a, b) => {
+        const ca = CONF_RANK[a.predictionConfidence] || 0;
+        const cb = CONF_RANK[b.predictionConfidence] || 0;
+        if (cb !== ca) return cb - ca;
+        const pa = a.priorityRankScore ?? 75;
+        const pb = b.priorityRankScore ?? 75;
+        if (pb !== pa) return pb - pa;
+        return b.marks - a.marks;
+      })
+      .slice(0, 50);
+  }, [bankQuestions]);
+
+  const bookmarkSet = useMemo(() => new Set(stats.bookmarks), [stats.bookmarks]);
 
   const totalAttempted = Object.keys(stats.attempts).length;
   const totalCorrect = Object.values(stats.attempts).filter((a) => a.lastCorrect).length;
   const totalIncorrect = Object.values(stats.attempts).filter((a) => !a.lastCorrect).length;
   const overallAccuracy = totalAttempted > 0 ? Math.round((totalCorrect / totalAttempted) * 100) : 0;
 
-  const filterForRevision = (qs: Question[]): Question[] => {
-    if (selectedMode !== 'revision') return qs;
-    return qs.filter((q) => {
-      const isBm = bookmarkSet.has(q.id);
-      const att = stats.attempts[q.id];
-      const isInc = att ? !att.lastCorrect : false;
-      if (revisionFilter === 'bookmarked') return isBm;
-      if (revisionFilter === 'incorrect') return isInc;
-      return isBm || isInc;
+  const hasSubFilters = typeFilter !== 'ALL' || diffFilter !== 'ALL';
+
+  const applyFilters = (pool: Question[]): Question[] => {
+    return pool.filter((q) => {
+      if (typeFilter !== 'ALL' && q.type !== typeFilter) return false;
+      if (diffFilter !== 'ALL' && q.difficulty !== diffFilter) return false;
+      if (selectedMode === 'revision') {
+        const isBm = bookmarkSet.has(q.id);
+        const att = stats.attempts[q.id];
+        const isInc = att ? !att.lastCorrect : false;
+        if (revisionFilter === 'bookmarked') return isBm;
+        if (revisionFilter === 'incorrect') return isInc;
+        return isBm || isInc;
+      }
+      return true;
     });
   };
 
-  const launchScope = (scopeId: string, scopeLabel: string, pool: Question[]) => {
-    const filtered = filterForRevision(pool);
+  const launchScope = (
+    scopeId: string,
+    scopeLabel: string,
+    pool: Question[],
+    durationMinutes?: number | null
+  ) => {
+    const filtered = applyFilters(pool);
     if (filtered.length === 0) return;
+    let ids = filtered.map((q) => q.id);
+    if (shuffleOrder) ids = shuffleIds(ids);
+
+    const filterNote = hasSubFilters
+      ? ` (${[typeFilter !== 'ALL' ? typeFilter : '', diffFilter !== 'ALL' ? diffFilter : '']
+          .filter(Boolean)
+          .join(' • ')})`
+      : '';
+
     onStartQuiz({
       scopeId,
-      scopeLabel,
-      questionIds: filtered.map((q) => q.id),
+      scopeLabel: `${scopeLabel}${filterNote}`,
+      questionIds: ids,
       mode: selectedMode,
       revisionFilter: selectedMode === 'revision' ? revisionFilter : undefined,
+      durationMinutes: selectedMode === 'test' && !hasSubFilters ? durationMinutes : null,
     });
   };
 
@@ -91,12 +174,75 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
         else incorrect++;
       }
     }
-    const revCount = filterForRevision(pool).length;
-    return { attempted, correct, incorrect, bookmarked, revCount };
+    const matchingCount = applyFilters(pool).length;
+    return { attempted, correct, incorrect, bookmarked, matchingCount };
   };
 
   const allBankStats = getPoolStats(bankQuestions);
+  const top50Stats = getPoolStats(top50Questions);
   const allPdfStats = getPoolStats(questions);
+
+  const searchMatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return questions
+      .filter((item) => {
+        if (item.id.toLowerCase().includes(q)) return true;
+        if (item.topic.toLowerCase().includes(q)) return true;
+        if (item.subChapter.toLowerCase().includes(q)) return true;
+        if (item.chapterName.toLowerCase().includes(q)) return true;
+        if (item.pyqReferences?.some((r) => r.toLowerCase().includes(q))) return true;
+        return false;
+      })
+      .slice(0, 10);
+  }, [searchQuery, questions]);
+
+  const jumpToSearchQuestion = (item: Question) => {
+    const chapterPool = questions.filter((q) => q.chapterId === item.chapterId);
+    const idx = chapterPool.findIndex((q) => q.id === item.id);
+    onStartQuiz({
+      scopeId: item.chapterId,
+      scopeLabel: item.chapterName,
+      questionIds: chapterPool.map((q) => q.id),
+      mode: selectedMode === 'test' ? 'practice' : selectedMode,
+      initialIndex: Math.max(0, idx),
+    });
+  };
+
+  const handleExportProgress = () => {
+    const payload = JSON.stringify(stats, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gate-cse-2027-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupNotice('Progress exported!');
+    window.setTimeout(() => setBackupNotice(null), 2500);
+  };
+
+  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (parsed && typeof parsed.attempts === 'object' && Array.isArray(parsed.bookmarks)) {
+          onImportStats({ attempts: parsed.attempts, bookmarks: parsed.bookmarks });
+          setBackupNotice('Progress restored successfully!');
+        } else {
+          setBackupNotice('Invalid progress backup file.');
+        }
+      } catch {
+        setBackupNotice('Could not read JSON file.');
+      }
+      window.setTimeout(() => setBackupNotice(null), 3000);
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
   return (
     <main className="container home-page">
@@ -153,11 +299,63 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
         </div>
       </section>
 
+      {/* Quick Search */}
+      <section className="search-section" aria-label="Quick Question Search">
+        <div className="search-bar-wrap">
+          <Search size={17} className="search-icon" />
+          <input
+            type="text"
+            className="search-input"
+            placeholder="Search questions by ID (e.g. OS-15, DL-02, M3-Q63), topic, or PYQ..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="search-clear"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+
+        {searchQuery.trim() && (
+          <div className="search-results-panel fade-in">
+            {searchMatches.length === 0 ? (
+              <div className="search-empty">No questions matched &ldquo;{searchQuery}&rdquo;.</div>
+            ) : (
+              searchMatches.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="search-result-item"
+                  onClick={() => jumpToSearchQuestion(item)}
+                >
+                  <div className="sr-left">
+                    <span className="badge badge-id">{item.id}</span>
+                    <span className="badge badge-type">{item.type}</span>
+                    <span className="sr-topic">{item.topic}</span>
+                    <span className="sr-chapter">
+                      {item.chapterName}
+                      {item.questionPage ? ` • PDF p.${item.questionPage}` : ''}
+                    </span>
+                  </div>
+                  <span className="sr-go">Open &rarr;</span>
+                </button>
+              ))
+            )}
+          </div>
+        )}
+      </section>
+
       {/* Mode Selection */}
       <section className="mode-section" aria-label="Quiz Mode">
         <div className="section-heading">
-          <h2>1. Choose Quiz Mode</h2>
-          <span className="section-hint">Select how answers and PDF solutions behave</span>
+          <h2>1. Choose Quiz Mode &amp; Filters</h2>
+          <span className="section-hint">Select how answers, timer, and PDF solutions behave</span>
         </div>
 
         <div className="mode-grid">
@@ -185,7 +383,7 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
             </div>
             <div className="mode-text">
               <div className="mode-name">Test Mode</div>
-              <p>Hides answers and solutions until you submit the entire test. Applies GATE negative marking.</p>
+              <p>Hides answers until submission, uses 180-min countdown on Mock Tests, and applies GATE negative marking.</p>
             </div>
           </button>
 
@@ -230,23 +428,94 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
                 <AlertCircle size={13} /> Incorrect Only ({totalIncorrect})
               </button>
             </div>
-            {allPdfStats.revCount === 0 && (
+            {allPdfStats.matchingCount === 0 && (
               <span className="rf-empty-hint">
-                No matching questions yet &mdash; bookmark or attempt some questions in Practice/Test mode first!
+                No matching questions yet &mdash; bookmark or attempt some questions first!
               </span>
             )}
           </div>
         )}
+
+        {/* Optional Type / Difficulty / Shuffle Strip */}
+        <div className="filter-strip">
+          <div className="filter-group">
+            <span className="fg-label">Type:</span>
+            {(['ALL', 'MCQ', 'MSQ', 'NAT'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`pill-btn pill-sm ${typeFilter === t ? 'active' : ''}`}
+                onClick={() => setTypeFilter(t)}
+              >
+                {t === 'ALL' ? 'All' : t}
+              </button>
+            ))}
+          </div>
+
+          <div className="filter-group">
+            <span className="fg-label">Difficulty:</span>
+            {(['ALL', 'Easy', 'Moderate', 'Difficult'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={`pill-btn pill-sm ${diffFilter === d ? 'active' : ''}`}
+                onClick={() => setDiffFilter(d)}
+              >
+                {d === 'ALL' ? 'All' : d}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className={`pill-btn pill-sm ${shuffleOrder ? 'active' : ''}`}
+            onClick={() => setShuffleOrder((s) => !s)}
+            title="Randomize question order on start"
+          >
+            <Shuffle size={13} /> Shuffle Order
+          </button>
+        </div>
       </section>
 
-      {/* All Chapters Quick Launch */}
-      <section className="chapters-section" aria-label="All Chapters Options">
+      {/* Combined & High-Yield Sets */}
+      <section className="chapters-section" aria-label="Quick Launch Sets">
         <div className="section-heading">
-          <h2>2. Quick Launch &mdash; Combined Question Sets</h2>
+          <h2>2. Quick Launch &mdash; High-Yield &amp; Combined Sets</h2>
           <span className="section-hint">Source: GATE_CSE_2027_High_Probability_Question_Bank.pdf</span>
         </div>
 
-        <div className="featured-grid">
+        <div className="featured-grid-3">
+          <div className="featured-card featured-top50">
+            <div className="fc-top">
+              <div className="fc-icon fc-icon-hot">
+                <Flame size={22} />
+              </div>
+              <div className="fc-counts">
+                <span className="count-pill">{top50Questions.length} Questions</span>
+                <span className="count-pill">Part 6</span>
+              </div>
+            </div>
+            <h3>Top 50 Priority Questions</h3>
+            <p>
+              Highest-yield predicted problems ranked across all 12 subjects by recurrence, syllabus weight, and AIR &le; 200 leverage.
+            </p>
+            <div className="fc-footer">
+              <span className="fc-meta">
+                Attempted {top50Stats.attempted}/50 &bull; Correct {top50Stats.correct}
+              </span>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={top50Stats.matchingCount === 0}
+                onClick={() =>
+                  launchScope('top_50', 'Top 50 Priority Questions (Part 6)', top50Questions)
+                }
+              >
+                <Play size={14} /> Start ({top50Stats.matchingCount})
+              </button>
+            </div>
+          </div>
+
           <div className="featured-card featured-bank">
             <div className="fc-top">
               <div className="fc-icon">
@@ -259,24 +528,21 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
             </div>
             <h3>All Subject Chapters (Part 2)</h3>
             <p>
-              Practice all 12 core GATE CSE syllabus chapters sequentially from Engineering Mathematics through General Aptitude.
+              All 12 core GATE CSE syllabus chapters sequentially from Engineering Mathematics through General Aptitude.
             </p>
             <div className="fc-footer">
               <span className="fc-meta">
-                Attempted {allBankStats.attempted}/{bankQuestions.length} &bull; Bookmarked {allBankStats.bookmarked}
+                Attempted {allBankStats.attempted}/{bankQuestions.length} &bull; Saved {allBankStats.bookmarked}
               </span>
               <button
                 type="button"
-                className="btn btn-primary"
-                disabled={selectedMode === 'revision' && allBankStats.revCount === 0}
+                className="btn btn-primary btn-sm"
+                disabled={allBankStats.matchingCount === 0}
                 onClick={() =>
                   launchScope('all_chapters', 'All Chapters (Part 2 Question Bank)', bankQuestions)
                 }
               >
-                <Play size={15} />
-                {selectedMode === 'revision'
-                  ? `Revise (${allBankStats.revCount})`
-                  : 'Start All Chapters'}
+                <Play size={14} /> Start ({allBankStats.matchingCount})
               </button>
             </div>
           </div>
@@ -291,26 +557,23 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
                 <span className="count-pill">{questions.reduce((s, q) => s + q.marks, 0)} Marks</span>
               </div>
             </div>
-            <h3>Complete PDF Bank (Chapters + 3 Mocks)</h3>
+            <h3>Complete PDF Bank (495 Qs)</h3>
             <p>
-              Every single extracted question from the entire 583-page PDF &mdash; all 300 subject questions plus 195 mock test questions.
+              Every extracted question from the entire 583-page PDF &mdash; all 300 subject questions plus all 195 mock test questions.
             </p>
             <div className="fc-footer">
               <span className="fc-meta">
-                Attempted {allPdfStats.attempted}/{questions.length} &bull; Bookmarked {allPdfStats.bookmarked}
+                Attempted {allPdfStats.attempted}/{questions.length} &bull; Saved {allPdfStats.bookmarked}
               </span>
               <button
                 type="button"
-                className="btn btn-secondary"
-                disabled={selectedMode === 'revision' && allPdfStats.revCount === 0}
+                className="btn btn-secondary btn-sm"
+                disabled={allPdfStats.matchingCount === 0}
                 onClick={() =>
                   launchScope('all_pdf', 'Complete PDF Bank (All 495 Questions)', questions)
                 }
               >
-                <Play size={15} />
-                {selectedMode === 'revision'
-                  ? `Revise (${allPdfStats.revCount})`
-                  : 'Start All 495'}
+                <Play size={14} /> Start ({allPdfStats.matchingCount})
               </button>
             </div>
           </div>
@@ -329,7 +592,7 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
             const chQs = questions.filter((q) => q.chapterId === ch.id);
             const st = getPoolStats(chQs);
             const pct = chQs.length > 0 ? Math.round((st.attempted / chQs.length) * 100) : 0;
-            const disabled = selectedMode === 'revision' && st.revCount === 0;
+            const disabled = st.matchingCount === 0;
 
             return (
               <div
@@ -374,7 +637,9 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
                   >
                     <Play size={14} />
                     {selectedMode === 'revision'
-                      ? `Revise (${st.revCount})`
+                      ? `Revise (${st.matchingCount})`
+                      : hasSubFilters
+                      ? `Start (${st.matchingCount})`
                       : st.attempted > 0
                       ? 'Practice Chapter'
                       : 'Start Chapter'}
@@ -390,7 +655,7 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
       <section className="chapters-section" aria-label="Full-Length Predicted Mock Tests">
         <div className="section-heading">
           <h2>4. Full-Length Predicted Mock Tests (Part 7 &bull; 3 Papers)</h2>
-          <span className="section-hint">Official 65-Question, 100-Mark GATE CSE Pattern</span>
+          <span className="section-hint">Official 65-Question, 100-Mark, 180-Min GATE CSE Pattern</span>
         </div>
 
         <div className="mock-grid">
@@ -398,7 +663,7 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
             const chQs = questions.filter((q) => q.chapterId === ch.id);
             const st = getPoolStats(chQs);
             const pct = chQs.length > 0 ? Math.round((st.attempted / chQs.length) * 100) : 0;
-            const disabled = selectedMode === 'revision' && st.revCount === 0;
+            const disabled = st.matchingCount === 0;
 
             return (
               <div
@@ -433,13 +698,15 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
                     type="button"
                     className="btn btn-primary btn-sm btn-full ch-start-btn"
                     disabled={disabled}
-                    onClick={() => launchScope(ch.id, ch.name, chQs)}
+                    onClick={() => launchScope(ch.id, ch.name, chQs, ch.durationMinutes ?? 180)}
                   >
                     <Play size={14} />
                     {selectedMode === 'revision'
-                      ? `Revise (${st.revCount})`
+                      ? `Revise (${st.matchingCount})`
+                      : hasSubFilters
+                      ? `Start (${st.matchingCount})`
                       : selectedMode === 'test'
-                      ? 'Take Mock Test'
+                      ? 'Take Timed Mock (180m)'
                       : 'Practice Mock Test'}
                   </button>
                 </div>
@@ -448,6 +715,63 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
           })}
         </div>
       </section>
+
+      {/* Progress Backup & Reset Footer */}
+      <footer className="home-footer">
+        <div className="hf-left">
+          <span>All progress &amp; bookmarks are saved automatically in your browser.</span>
+          {backupNotice && <span className="backup-toast">{backupNotice}</span>}
+        </div>
+        <div className="hf-actions">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={handleExportProgress}>
+            <Download size={14} /> Export Backup
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload size={14} /> Restore Backup
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json"
+            style={{ display: 'none' }}
+            onChange={handleImportFile}
+          />
+          {!confirmReset ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled={totalAttempted === 0 && stats.bookmarks.length === 0}
+              onClick={() => setConfirmReset(true)}
+            >
+              <Trash2 size={14} /> Reset Progress
+            </button>
+          ) : (
+            <div className="reset-confirm-group">
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={() => {
+                  onResetStats();
+                  setConfirmReset(false);
+                }}
+              >
+                Confirm Reset
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setConfirmReset(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+        </div>
+      </footer>
     </main>
   );
 };

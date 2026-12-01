@@ -80,6 +80,7 @@ export interface QuizSession {
   skipped: Record<string, boolean>;
   testFinished: boolean;
   elapsedSeconds: number;
+  countdownSeconds?: number | null;
   view: AppView;
   updatedAt: number;
 }
@@ -99,4 +100,5 @@ export interface GlobalStats {
 export interface UserPreferences {
   theme: 'light' | 'dark';
   soundEnabled: boolean;
+  fontSize: 'normal' | 'large';
 }

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Bookmark, CheckCircle2, Flag, X, XCircle } from 'lucide-react';
 import type { Question, QuizMode, UserAnswer } from '../types';
 import { checkAnswer, isAnswerProvided } from '../utils/grading';
@@ -32,7 +32,13 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
   mobileOpen,
   onCloseMobile,
 }) => {
+  const [sectionTab, setSectionTab] = useState<'ALL' | 'GA' | 'TECH'>('ALL');
   const revealFeedback = mode !== 'test' || testFinished;
+
+  const hasMockSections =
+    questions.some((q) => q.section === 'GA') && questions.some((q) => q.section === 'TECH');
+  const gaCount = hasMockSections ? questions.filter((q) => q.section === 'GA').length : 0;
+  const techCount = hasMockSections ? questions.filter((q) => q.section === 'TECH').length : 0;
 
   let answeredCount = 0;
   let correctCount = 0;
@@ -73,6 +79,32 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
           </button>
         </div>
 
+        {hasMockSections && (
+          <div className="palette-sec-tabs" role="tablist" aria-label="Mock Test Sections">
+            <button
+              type="button"
+              className={`sec-tab ${sectionTab === 'ALL' ? 'active' : ''}`}
+              onClick={() => setSectionTab('ALL')}
+            >
+              All ({questions.length})
+            </button>
+            <button
+              type="button"
+              className={`sec-tab ${sectionTab === 'GA' ? 'active' : ''}`}
+              onClick={() => setSectionTab('GA')}
+            >
+              GA ({gaCount})
+            </button>
+            <button
+              type="button"
+              className={`sec-tab ${sectionTab === 'TECH' ? 'active' : ''}`}
+              onClick={() => setSectionTab('TECH')}
+            >
+              Tech ({techCount})
+            </button>
+          </div>
+        )}
+
         <div className="palette-legend">
           {revealFeedback ? (
             <>
@@ -98,6 +130,9 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
 
         <div className="palette-grid">
           {questions.map((q, idx) => {
+            if (hasMockSections && sectionTab !== 'ALL' && q.section !== sectionTab) {
+              return null;
+            }
             const isCurrent = idx === currentIndex;
             const isSub = !!submitted[q.id];
             const hasAns = isAnswerProvided(q, answers[q.id]);

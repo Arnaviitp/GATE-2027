@@ -12,6 +12,7 @@ export function loadPreferences(): UserPreferences {
       return {
         theme: parsed.theme === 'dark' ? 'dark' : 'light',
         soundEnabled: parsed.soundEnabled !== false,
+        fontSize: parsed.fontSize === 'large' ? 'large' : 'normal',
       };
     }
   } catch {
@@ -20,7 +21,7 @@ export function loadPreferences(): UserPreferences {
   const prefersDark =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  return { theme: prefersDark ? 'dark' : 'light', soundEnabled: true };
+  return { theme: prefersDark ? 'dark' : 'light', soundEnabled: true, fontSize: 'normal' };
 }
 
 export function savePreferences(prefs: UserPreferences): void {

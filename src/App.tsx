@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Clock, LayoutGrid, Trophy } from 'lucide-react';
+import { Calculator as CalcIcon, Clock, HelpCircle, LayoutGrid, Trophy } from 'lucide-react';
 import chaptersData from './data/chapters.json';
 import questionsData from './data/questions.json';
 import type {
@@ -33,14 +33,16 @@ import { QuestionCard } from './components/QuestionCard';
 import { SolutionPanel } from './components/SolutionPanel';
 import { QuestionPalette } from './components/QuestionPalette';
 import { ResultsScreen } from './components/ResultsScreen';
+import { Calculator } from './components/Calculator';
 
 const ALL_CHAPTERS = chaptersData as unknown as Chapter[];
 const ALL_QUESTIONS = questionsData as unknown as Question[];
 
 function formatClock(sec: number): string {
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
+  const safe = Math.max(0, sec);
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = safe % 60;
   if (h > 0) {
     return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   }
@@ -62,10 +64,13 @@ export const App: React.FC = () => {
     return restored ? restored.view : 'home';
   });
   const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
+  const [calcOpen, setCalcOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  // Sync theme to document root
+  // Sync theme & font size to document root
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', prefs.theme);
+    document.documentElement.setAttribute('data-font', prefs.fontSize);
     savePreferences(prefs);
   }, [prefs]);
 
@@ -78,18 +83,6 @@ export const App: React.FC = () => {
   useEffect(() => {
     saveSession(session);
   }, [session]);
-
-  // Quiz elapsed timer
-  useEffect(() => {
-    if (activeView !== 'quiz' || !session || session.testFinished) return;
-    const timer = window.setInterval(() => {
-      setSession((prev) => {
-        if (!prev || prev.view !== 'quiz' || prev.testFinished) return prev;
-        return { ...prev, elapsedSeconds: prev.elapsedSeconds + 1 };
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [activeView, session?.id, session?.testFinished]);
 
   const bookmarkSet = useMemo(() => new Set(stats.bookmarks), [stats.bookmarks]);
 
@@ -111,6 +104,10 @@ export const App: React.FC = () => {
     setPrefs((p) => ({ ...p, soundEnabled: !p.soundEnabled }));
   }, []);
 
+  const toggleFontSize = useCallback(() => {
+    setPrefs((p) => ({ ...p, fontSize: p.fontSize === 'large' ? 'normal' : 'large' }));
+  }, []);
+
   const startQuiz = useCallback(
     ({
       scopeId,
@@ -118,12 +115,16 @@ export const App: React.FC = () => {
       questionIds,
       mode,
       revisionFilter,
+      durationMinutes,
+      initialIndex = 0,
     }: {
       scopeId: string;
       scopeLabel: string;
       questionIds: string[];
       mode: QuizMode;
       revisionFilter?: RevisionFilter;
+      durationMinutes?: number | null;
+      initialIndex?: number;
     }) => {
       if (questionIds.length === 0) return;
       const newSession: QuizSession = {
@@ -133,18 +134,20 @@ export const App: React.FC = () => {
         scopeId,
         scopeLabel,
         questionIds,
-        currentIndex: 0,
+        currentIndex: Math.max(0, Math.min(initialIndex, questionIds.length - 1)),
         answers: {},
         submitted: {},
         skipped: {},
         testFinished: false,
         elapsedSeconds: 0,
+        countdownSeconds: durationMinutes ? durationMinutes * 60 : null,
         view: 'quiz',
         updatedAt: Date.now(),
       };
       setSession(newSession);
       setActiveView('quiz');
       setMobilePaletteOpen(false);
+      setCalcOpen(false);
       window.scrollTo(0, 0);
     },
     []
@@ -154,6 +157,8 @@ export const App: React.FC = () => {
     setSession((prev) => (prev ? { ...prev, view: 'home', updatedAt: Date.now() } : null));
     setActiveView('home');
     setMobilePaletteOpen(false);
+    setCalcOpen(false);
+    setShortcutsOpen(false);
   }, []);
 
   const handleResumeSession = useCallback(() => {
@@ -247,7 +252,7 @@ export const App: React.FC = () => {
       if (!prev) return prev;
       return { ...prev, currentIndex: Math.max(0, prev.currentIndex - 1), updatedAt: Date.now() };
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleNext = useCallback(() => {
@@ -259,7 +264,7 @@ export const App: React.FC = () => {
         updatedAt: Date.now(),
       };
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleJumpTo = useCallback((idx: number) => {
@@ -271,7 +276,7 @@ export const App: React.FC = () => {
         updatedAt: Date.now(),
       };
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleToggleBookmark = useCallback(() => {
@@ -288,7 +293,6 @@ export const App: React.FC = () => {
 
   const handleFinishQuiz = useCallback(() => {
     if (!session) return;
-    // Record all answered items into global stats (especially important for Test Mode)
     setStats((prev) => {
       const nextAttempts = { ...prev.attempts };
       for (const q of sessionQuestions) {
@@ -319,8 +323,144 @@ export const App: React.FC = () => {
     );
     setActiveView('results');
     setMobilePaletteOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setCalcOpen(false);
+    window.scrollTo(0, 0);
   }, [session, sessionQuestions]);
+
+  // Quiz elapsed / countdown timer
+  useEffect(() => {
+    if (activeView !== 'quiz' || !session || session.testFinished) return;
+    const timer = window.setInterval(() => {
+      setSession((prev) => {
+        if (!prev || prev.view !== 'quiz' || prev.testFinished) return prev;
+        const nextElapsed = prev.elapsedSeconds + 1;
+        const nextCountdown =
+          typeof prev.countdownSeconds === 'number' ? Math.max(0, prev.countdownSeconds - 1) : null;
+        return {
+          ...prev,
+          elapsedSeconds: nextElapsed,
+          countdownSeconds: nextCountdown,
+        };
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [activeView, session?.id, session?.testFinished]);
+
+  // Auto-submit if countdown reaches 0
+  useEffect(() => {
+    if (
+      activeView === 'quiz' &&
+      session &&
+      !session.testFinished &&
+      typeof session.countdownSeconds === 'number' &&
+      session.countdownSeconds <= 0
+    ) {
+      handleFinishQuiz();
+    }
+  }, [activeView, session?.countdownSeconds, session?.testFinished, handleFinishQuiz]);
+
+  // Keyboard shortcuts during Quiz
+  useEffect(() => {
+    if (activeView !== 'quiz' || !session || !currentQuestion) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inInput =
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      if (inInput) return;
+
+      const locked =
+        (session.mode !== 'test' && !!session.submitted[currentQuestion.id]) || session.testFinished;
+
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handlePrev();
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        handleNext();
+        return;
+      }
+      if (e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        handleToggleBookmark();
+        return;
+      }
+      if (e.key.toLowerCase() === 's' && !locked) {
+        e.preventDefault();
+        handleSkip();
+        return;
+      }
+      if (e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        setCalcOpen((v) => !v);
+        return;
+      }
+      if (e.key === '?') {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+        return;
+      }
+
+      if (!locked && currentQuestion.type !== 'NAT' && currentQuestion.options) {
+        const keyMap: Record<string, 'A' | 'B' | 'C' | 'D'> = {
+          '1': 'A',
+          '2': 'B',
+          '3': 'C',
+          '4': 'D',
+          a: 'A',
+          b: 'B',
+          c: 'C',
+          d: 'D',
+        };
+        // Note: 'b' bookmarks above, so use 1-4 or A/C/D? Keep 1-4 for options so 'B' stays Bookmark cleanly!
+        const numMap: Record<string, 'A' | 'B' | 'C' | 'D'> = {
+          '1': 'A',
+          '2': 'B',
+          '3': 'C',
+          '4': 'D',
+        };
+        const optKey = numMap[e.key] || (e.shiftKey ? keyMap[e.key.toLowerCase()] : undefined);
+        if (optKey) {
+          e.preventDefault();
+          if (currentQuestion.type === 'MCQ') {
+            handleChangeAnswer(optKey);
+          } else {
+            const cur = Array.isArray(session.answers[currentQuestion.id])
+              ? (session.answers[currentQuestion.id] as string[])
+              : [];
+            const next = cur.includes(optKey)
+              ? cur.filter((x) => x !== optKey)
+              : [...cur, optKey].sort();
+            handleChangeAnswer(next.length > 0 ? next : undefined);
+          }
+          return;
+        }
+      }
+
+      if (e.key === 'Enter' && session.mode !== 'test' && !locked) {
+        if (isAnswerProvided(currentQuestion, session.answers[currentQuestion.id])) {
+          e.preventDefault();
+          handleSubmitAnswer();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    activeView,
+    session,
+    currentQuestion,
+    handlePrev,
+    handleNext,
+    handleToggleBookmark,
+    handleSkip,
+    handleChangeAnswer,
+    handleSubmitAnswer,
+  ]);
 
   // Live score & progress bar calculation for active quiz
   const quizHud = useMemo(() => {
@@ -346,6 +486,15 @@ export const App: React.FC = () => {
 
   const resumeAvailable = activeView === 'home' && session !== null && !session.testFinished;
 
+  const isTimed = session && typeof session.countdownSeconds === 'number';
+  const timerUrgent =
+    isTimed && typeof session?.countdownSeconds === 'number' && session.countdownSeconds <= 300;
+  const timerWarn =
+    isTimed &&
+    typeof session?.countdownSeconds === 'number' &&
+    session.countdownSeconds > 300 &&
+    session.countdownSeconds <= 900;
+
   return (
     <div className="app-shell">
       <Header
@@ -354,8 +503,10 @@ export const App: React.FC = () => {
         scopeLabel={session?.scopeLabel}
         theme={prefs.theme}
         soundEnabled={prefs.soundEnabled}
+        fontSize={prefs.fontSize}
         onToggleTheme={toggleTheme}
         onToggleSound={toggleSound}
+        onToggleFontSize={toggleFontSize}
         onGoHome={handleGoHome}
       />
 
@@ -368,6 +519,11 @@ export const App: React.FC = () => {
           onResumeSession={handleResumeSession}
           onDiscardSession={handleDiscardSession}
           onStartQuiz={startQuiz}
+          onImportStats={(next) => setStats(next)}
+          onResetStats={() => {
+            setStats({ attempts: {}, bookmarks: [] });
+            setSession(null);
+          }}
         />
       )}
 
@@ -393,9 +549,38 @@ export const App: React.FC = () => {
                 ) : (
                   <span className="hud-chip hud-test-note">Answers hidden until submission</span>
                 )}
-                <span className="hud-chip">
-                  <Clock size={14} /> {formatClock(session.elapsedSeconds)}
+
+                <span
+                  className={`hud-chip ${
+                    timerUrgent ? 'hud-timer-danger' : timerWarn ? 'hud-timer-warn' : ''
+                  }`}
+                  title={isTimed ? 'Time Remaining' : 'Elapsed Time'}
+                >
+                  <Clock size={14} />
+                  {isTimed
+                    ? `Left ${formatClock(session.countdownSeconds ?? 0)}`
+                    : formatClock(session.elapsedSeconds)}
                 </span>
+
+                <button
+                  type="button"
+                  className={`btn btn-sm ${calcOpen ? 'btn-primary' : 'btn-ghost'}`}
+                  onClick={() => setCalcOpen((v) => !v)}
+                  title="Virtual Scientific Calculator (Shortcut: C)"
+                >
+                  <CalcIcon size={15} />
+                  <span className="hide-xs">Calculator</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`btn btn-sm ${shortcutsOpen ? 'btn-primary' : 'btn-ghost'} hide-xs`}
+                  onClick={() => setShortcutsOpen((v) => !v)}
+                  title="Keyboard Shortcuts (?)"
+                >
+                  <HelpCircle size={15} />
+                </button>
+
                 <button
                   type="button"
                   className="btn btn-sm btn-ghost show-mobile-only"
@@ -406,10 +591,37 @@ export const App: React.FC = () => {
               </div>
             </div>
 
-            <div className="progress-track" role="progressbar" aria-valuenow={quizHud.progressPct} aria-valuemin={0} aria-valuemax={100}>
+            {shortcutsOpen && (
+              <div className="shortcuts-bar fade-in">
+                <span><strong>1–4</strong> Select option A–D</span>
+                <span><strong>Enter</strong> Submit answer</span>
+                <span><strong>&larr; / &rarr;</strong> Previous / Next</span>
+                <span><strong>B</strong> Bookmark</span>
+                <span><strong>S</strong> Skip</span>
+                <span><strong>C</strong> Calculator</span>
+              </div>
+            )}
+
+            <div
+              className="progress-track"
+              role="progressbar"
+              aria-valuenow={quizHud.progressPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
               <div className="progress-fill" style={{ width: `${quizHud.progressPct}%` }} />
             </div>
           </div>
+
+          <Calculator
+            open={calcOpen}
+            onClose={() => setCalcOpen(false)}
+            canPasteNat={
+              currentQuestion.type === 'NAT' &&
+              !((session.mode !== 'test' && !!session.submitted[currentQuestion.id]) || session.testFinished)
+            }
+            onPasteNat={(val) => handleChangeAnswer(val)}
+          />
 
           <div className="quiz-layout">
             <div className="quiz-main-col">
