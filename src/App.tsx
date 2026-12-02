@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Calculator as CalcIcon, Clock, HelpCircle, LayoutGrid, Trophy } from 'lucide-react';
+import { Calculator as CalcIcon, Clock, Flame, HelpCircle, LayoutGrid, Trophy } from 'lucide-react';
 import chaptersData from './data/chapters.json';
 import questionsData from './data/questions.json';
 import type {
@@ -66,6 +66,7 @@ export const App: React.FC = () => {
   const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
   const [calcOpen, setCalcOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [streak, setStreak] = useState(0);
 
   // Sync theme & font size to document root
   useEffect(() => {
@@ -148,6 +149,7 @@ export const App: React.FC = () => {
       setActiveView('quiz');
       setMobilePaletteOpen(false);
       setCalcOpen(false);
+      setStreak(0);
       window.scrollTo(0, 0);
     },
     []
@@ -200,8 +202,13 @@ export const App: React.FC = () => {
     if (!isAnswerProvided(currentQuestion, ans)) return;
 
     const correct = checkAnswer(currentQuestion, ans);
-    if (correct) playCorrectSound(prefs.soundEnabled);
-    else playIncorrectSound(prefs.soundEnabled);
+    if (correct) {
+      playCorrectSound(prefs.soundEnabled);
+      setStreak((s) => s + 1);
+    } else {
+      playIncorrectSound(prefs.soundEnabled);
+      setStreak(0);
+    }
 
     setSession((prev) => {
       if (!prev) return prev;
@@ -542,6 +549,12 @@ export const App: React.FC = () => {
               </div>
 
               <div className="hud-stats">
+                {session.mode !== 'test' && streak >= 2 && (
+                  <span className="hud-chip hud-streak fade-in" title="Consecutive correct answers">
+                    <Flame size={14} /> {streak} Streak
+                  </span>
+                )}
+
                 {session.mode !== 'test' || session.testFinished ? (
                   <span className="hud-chip hud-score">
                     <Trophy size={14} /> Score: {formatMarksValue(quizHud.score)} / {quizHud.maxScore}

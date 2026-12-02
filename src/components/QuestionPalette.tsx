@@ -33,6 +33,7 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
   onCloseMobile,
 }) => {
   const [sectionTab, setSectionTab] = useState<'ALL' | 'GA' | 'TECH'>('ALL');
+  const [paletteFilter, setPaletteFilter] = useState<'ALL' | 'UNDONE' | 'SAVED'>('ALL');
   const revealFeedback = mode !== 'test' || testFinished;
 
   const hasMockSections =
@@ -128,6 +129,30 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
           </span>
         </div>
 
+        <div className="palette-filter-pills" role="group" aria-label="Filter Navigator">
+          <button
+            type="button"
+            className={`sec-tab ${paletteFilter === 'ALL' ? 'active' : ''}`}
+            onClick={() => setPaletteFilter('ALL')}
+          >
+            All ({questions.length})
+          </button>
+          <button
+            type="button"
+            className={`sec-tab ${paletteFilter === 'UNDONE' ? 'active' : ''}`}
+            onClick={() => setPaletteFilter('UNDONE')}
+          >
+            Undone ({questions.length - answeredCount})
+          </button>
+          <button
+            type="button"
+            className={`sec-tab ${paletteFilter === 'SAVED' ? 'active' : ''}`}
+            onClick={() => setPaletteFilter('SAVED')}
+          >
+            Saved ({bookmarkedCount})
+          </button>
+        </div>
+
         <div className="palette-grid">
           {questions.map((q, idx) => {
             if (hasMockSections && sectionTab !== 'ALL' && q.section !== sectionTab) {
@@ -136,8 +161,12 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
             const isCurrent = idx === currentIndex;
             const isSub = !!submitted[q.id];
             const hasAns = isAnswerProvided(q, answers[q.id]);
+            const isDone = revealFeedback ? isSub : hasAns;
             const isSkipped = !!skipped[q.id] && !hasAns && !isSub;
             const isBookmarked = bookmarks.has(q.id);
+
+            if (paletteFilter === 'UNDONE' && isDone) return null;
+            if (paletteFilter === 'SAVED' && !isBookmarked) return null;
 
             let statusCls = 'qnum-unvisited';
             if (revealFeedback) {

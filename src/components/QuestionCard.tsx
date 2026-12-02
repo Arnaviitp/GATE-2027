@@ -14,7 +14,13 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { Question, QuizMode, UserAnswer } from '../types';
-import { checkAnswer, formatCorrectAnswer, isAnswerProvided } from '../utils/grading';
+import {
+  checkAnswer,
+  formatCorrectAnswer,
+  formatMarksValue,
+  getQuestionEarnedMarks,
+  isAnswerProvided,
+} from '../utils/grading';
 import { MathHtml, SvgDiagram } from './MathHtml';
 
 interface QuestionCardProps {
@@ -286,6 +292,40 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             <div className="nat-reveal">
               Accepted Answer: <strong>{formatCorrectAnswer(question)}</strong>
             </div>
+          )}
+        </div>
+      )}
+
+      {revealFeedback && (
+        <div
+          className={`feedback-banner fade-in ${
+            !hasAns ? 'is-unattempted' : isCorrect ? 'is-correct' : 'is-incorrect'
+          }`}
+        >
+          {!hasAns ? (
+            <>
+              <AlertCircle size={17} />
+              <span>
+                Unattempted &bull; Correct answer: <strong>{formatCorrectAnswer(question)}</strong>
+              </span>
+            </>
+          ) : isCorrect ? (
+            <>
+              <CheckCircle2 size={17} />
+              <span>
+                Spot on! <strong>+{formatMarksValue(getQuestionEarnedMarks(question, answer))}</strong>{' '}
+                {question.marks === 1 ? 'Mark' : 'Marks'}
+              </span>
+            </>
+          ) : (
+            <>
+              <XCircle size={17} />
+              <span>
+                Incorrect (
+                <strong>{formatMarksValue(getQuestionEarnedMarks(question, answer))}</strong> Marks)
+                &bull; Correct: <strong>{formatCorrectAnswer(question)}</strong>
+              </span>
+            </>
           )}
         </div>
       )}

@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   Download,
   FileSpreadsheet,
+  Filter,
   Flame,
   Layers,
   Play,
@@ -17,6 +18,7 @@ import {
   Trash2,
   Upload,
   X,
+  Zap,
 } from 'lucide-react';
 import type {
   Chapter,
@@ -79,6 +81,9 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
   const [revisionFilter, setRevisionFilter] = useState<RevisionFilter>('both');
   const [typeFilter, setTypeFilter] = useState<'ALL' | QuestionType>('ALL');
   const [diffFilter, setDiffFilter] = useState<'ALL' | 'Easy' | 'Moderate' | 'Difficult'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<
+    'ALL' | 'UNDONE' | 'ATTEMPTED' | 'CORRECT' | 'INCORRECT' | 'BOOKMARKED'
+  >('ALL');
   const [shuffleOrder, setShuffleOrder] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
@@ -112,19 +117,25 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
   const bookmarkSet = useMemo(() => new Set(stats.bookmarks), [stats.bookmarks]);
 
   const totalAttempted = Object.keys(stats.attempts).length;
+  const totalUndone = Math.max(0, questions.length - totalAttempted);
   const totalCorrect = Object.values(stats.attempts).filter((a) => a.lastCorrect).length;
   const totalIncorrect = Object.values(stats.attempts).filter((a) => !a.lastCorrect).length;
   const overallAccuracy = totalAttempted > 0 ? Math.round((totalCorrect / totalAttempted) * 100) : 0;
 
-  const hasSubFilters = typeFilter !== 'ALL' || diffFilter !== 'ALL';
+  const hasSubFilters = typeFilter !== 'ALL' || diffFilter !== 'ALL' || statusFilter !== 'ALL';
 
   const applyFilters = (pool: Question[]): Question[] => {
     return pool.filter((q) => {
       if (typeFilter !== 'ALL' && q.type !== typeFilter) return false;
       if (diffFilter !== 'ALL' && q.difficulty !== diffFilter) return false;
+      const isBm = bookmarkSet.has(q.id);
+      const att = stats.attempts[q.id];
+      if (statusFilter === 'UNDONE' && att) return false;
+      if (statusFilter === 'ATTEMPTED' && !att) return false;
+      if (statusFilter === 'CORRECT' && (!att || !att.lastCorrect)) return false;
+      if (statusFilter === 'INCORRECT' && (!att || att.lastCorrect)) return false;
+      if (statusFilter === 'BOOKMARKED' && !isBm) return false;
       if (selectedMode === 'revision') {
-        const isBm = bookmarkSet.has(q.id);
-        const att = stats.attempts[q.id];
         const isInc = att ? !att.lastCorrect : false;
         if (revisionFilter === 'bookmarked') return isBm;
         if (revisionFilter === 'incorrect') return isInc;
@@ -138,15 +149,29 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
     scopeId: string,
     scopeLabel: string,
     pool: Question[],
-    durationMinutes?: number | null
+    durationMinutes?: number | null,
+    forceShuffle = false
   ) => {
     const filtered = applyFilters(pool);
     if (filtered.length === 0) return;
     let ids = filtered.map((q) => q.id);
-    if (shuffleOrder) ids = shuffleIds(ids);
+    if (shuffleOrder || forceShuffle) ids = shuffleIds(ids);
+
+    const statusLabelMap: Record<typeof statusFilter, string> = {
+      ALL: '',
+      UNDONE: 'Undone Only',
+      ATTEMPTED: 'Attempted',
+      CORRECT: 'Correct',
+      INCORRECT: 'Incorrect',
+      BOOKMARKED: 'Bookmarked',
+    };
 
     const filterNote = hasSubFilters
-      ? ` (${[typeFilter !== 'ALL' ? typeFilter : '', diffFilter !== 'ALL' ? diffFilter : '']
+      ? ` (${[
+          typeFilter !== 'ALL' ? typeFilter : '',
+          diffFilter !== 'ALL' ? diffFilter : '',
+          statusLabelMap[statusFilter],
+        ]
           .filter(Boolean)
           .join(' • ')})`
       : '';
@@ -158,6 +183,21 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
       mode: selectedMode,
       revisionFilter: selectedMode === 'revision' ? revisionFilter : undefined,
       durationMinutes: selectedMode === 'test' && !hasSubFilters ? durationMinutes : null,
+    });
+  };
+
+  const launchQuickSprint = () => {
+    const filtered = applyFilters(questions);
+    const pool = filtered.length > 0 ? filtered : questions;
+    const undonePool = pool.filter((q) => !stats.attempts[q.id]);
+    const source = undonePool.length >= 10 ? undonePool : pool;
+    const picked = shuffleIds(source.map((q) => q.id)).slice(0, 10);
+    if (picked.length === 0) return;
+    onStartQuiz({
+      scopeId: 'quick_sprint_10',
+      scopeLabel: `Quick 10 Mixed Sprint${statusFilter === 'UNDONE' || undonePool.length >= 10 ? ' (Undone)' : ''}`,
+      questionIds: picked,
+      mode: selectedMode === 'test' ? 'test' : 'practice',
     });
   };
 
@@ -278,26 +318,51 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
 
       {/* Overall Dashboard Stats */}
       <section className="stats-strip" aria-label="Overall Progress">
-        <div className="stat-tile">
+        <button
+          type="button"
+          className={`stat-tile stat-tile-btn ${statusFilter === 'ALL' ? 'is-active' : ''}`}
+          onClick={() => setStatusFilter('ALL')}
+          title="Show all questions"
+        >
           <span className="stat-value">{questions.length}</span>
-          <span className="stat-label">PDF Questions</span>
-        </div>
-        <div className="stat-tile">
+          <span className="stat-label">Total Questions</span>
+        </button>
+        <button
+          type="button"
+          className={`stat-tile stat-tile-btn ${statusFilter === 'UNDONE' ? 'is-active' : ''}`}
+          onClick={() => setStatusFilter((s) => (s === 'UNDONE' ? 'ALL' : 'UNDONE'))}
+          title="Filter to only undone (unattempted) questions"
+        >
+          <span className="stat-value text-primary">{totalUndone}</span>
+          <span className="stat-label">Undone</span>
+        </button>
+        <button
+          type="button"
+          className={`stat-tile stat-tile-btn ${statusFilter === 'ATTEMPTED' ? 'is-active' : ''}`}
+          onClick={() => setStatusFilter((s) => (s === 'ATTEMPTED' ? 'ALL' : 'ATTEMPTED'))}
+          title="Filter to attempted questions"
+        >
           <span className="stat-value">{totalAttempted}</span>
-          <span className="stat-label">Attempted</span>
-        </div>
-        <div className="stat-tile">
-          <span className="stat-value text-success">{overallAccuracy}%</span>
-          <span className="stat-label">Accuracy</span>
-        </div>
-        <div className="stat-tile">
+          <span className="stat-label">Attempted ({overallAccuracy}%)</span>
+        </button>
+        <button
+          type="button"
+          className={`stat-tile stat-tile-btn ${statusFilter === 'BOOKMARKED' ? 'is-active' : ''}`}
+          onClick={() => setStatusFilter((s) => (s === 'BOOKMARKED' ? 'ALL' : 'BOOKMARKED'))}
+          title="Filter to bookmarked questions"
+        >
           <span className="stat-value text-warning">{stats.bookmarks.length}</span>
           <span className="stat-label">Bookmarked</span>
-        </div>
-        <div className="stat-tile">
+        </button>
+        <button
+          type="button"
+          className={`stat-tile stat-tile-btn ${statusFilter === 'INCORRECT' ? 'is-active' : ''}`}
+          onClick={() => setStatusFilter((s) => (s === 'INCORRECT' ? 'ALL' : 'INCORRECT'))}
+          title="Filter to incorrect questions needing revision"
+        >
           <span className="stat-value text-danger">{totalIncorrect}</span>
           <span className="stat-label">Needs Revision</span>
-        </div>
+        </button>
       </section>
 
       {/* Quick Search */}
@@ -437,8 +502,37 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
           </div>
         )}
 
-        {/* Optional Type / Difficulty / Shuffle Strip */}
+        {/* Optional Status / Type / Difficulty / Shuffle Strip */}
         <div className="filter-strip">
+          <div className="filter-group">
+            <label htmlFor="status-filter-select" className="fg-label">
+              <Filter size={13} style={{ verticalAlign: '-2px', marginRight: 3 }} />
+              Status:
+            </label>
+            <select
+              id="status-filter-select"
+              className={`status-select ${statusFilter !== 'ALL' ? 'is-filtered' : ''}`}
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+            >
+              <option value="ALL">All questions ({questions.length})</option>
+              <option value="UNDONE">Unattempted / Undone ({totalUndone})</option>
+              <option value="ATTEMPTED">Attempted ({totalAttempted})</option>
+              <option value="CORRECT">Correct ({totalCorrect})</option>
+              <option value="INCORRECT">Incorrect ({totalIncorrect})</option>
+              <option value="BOOKMARKED">Bookmarked ({stats.bookmarks.length})</option>
+            </select>
+
+            <button
+              type="button"
+              className={`pill-btn pill-sm ${statusFilter === 'UNDONE' ? 'active' : ''}`}
+              onClick={() => setStatusFilter((s) => (s === 'UNDONE' ? 'ALL' : 'UNDONE'))}
+              title="Quick toggle to show only undone questions"
+            >
+              Undone Only ({totalUndone})
+            </button>
+          </div>
+
           <div className="filter-group">
             <span className="fg-label">Type:</span>
             {(['ALL', 'MCQ', 'MSQ', 'NAT'] as const).map((t) => (
@@ -467,14 +561,40 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
             ))}
           </div>
 
-          <button
-            type="button"
-            className={`pill-btn pill-sm ${shuffleOrder ? 'active' : ''}`}
-            onClick={() => setShuffleOrder((s) => !s)}
-            title="Randomize question order on start"
-          >
-            <Shuffle size={13} /> Shuffle Order
-          </button>
+          <div className="filter-group">
+            <button
+              type="button"
+              className={`pill-btn pill-sm ${shuffleOrder ? 'active' : ''}`}
+              onClick={() => setShuffleOrder((s) => !s)}
+              title="Randomize question order on start"
+            >
+              <Shuffle size={13} /> Shuffle
+            </button>
+
+            <button
+              type="button"
+              className="pill-btn pill-sm pill-sprint"
+              onClick={launchQuickSprint}
+              title="Start a fast 10-question randomly mixed sprint (prioritizes undone)"
+            >
+              <Zap size={13} /> Quick 10 Sprint
+            </button>
+
+            {hasSubFilters && (
+              <button
+                type="button"
+                className="pill-btn pill-sm"
+                onClick={() => {
+                  setTypeFilter('ALL');
+                  setDiffFilter('ALL');
+                  setStatusFilter('ALL');
+                }}
+                title="Reset all filters"
+              >
+                <X size={13} /> Clear
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
@@ -524,12 +644,14 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
               </div>
               <div className="fc-counts">
                 <span className="count-pill">{bankQuestions.length} Questions</span>
-                <span className="count-pill">{bankQuestions.reduce((s, q) => s + q.marks, 0)} Marks</span>
+                <span className="count-pill count-pill-mix">
+                  <Shuffle size={11} /> Mixed
+                </span>
               </div>
             </div>
             <h3>All Subject Chapters (Part 2)</h3>
             <p>
-              All 12 core GATE CSE syllabus chapters sequentially from Engineering Mathematics through General Aptitude.
+              Randomly mixed across all 12 core GATE CSE syllabus chapters from Engineering Mathematics through General Aptitude.
             </p>
             <div className="fc-footer">
               <span className="fc-meta">
@@ -540,7 +662,13 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
                 className="btn btn-primary btn-sm"
                 disabled={allBankStats.matchingCount === 0}
                 onClick={() =>
-                  launchScope('all_chapters', 'All Chapters (Part 2 Question Bank)', bankQuestions)
+                  launchScope(
+                    'all_chapters',
+                    'All Chapters (Randomly Mixed)',
+                    bankQuestions,
+                    null,
+                    true
+                  )
                 }
               >
                 <Play size={14} /> Start ({allBankStats.matchingCount})
@@ -555,12 +683,14 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
               </div>
               <div className="fc-counts">
                 <span className="count-pill">{questions.length} Questions</span>
-                <span className="count-pill">{questions.reduce((s, q) => s + q.marks, 0)} Marks</span>
+                <span className="count-pill count-pill-mix">
+                  <Shuffle size={11} /> Mixed
+                </span>
               </div>
             </div>
             <h3>Complete Question Bank ({questions.length} Qs)</h3>
             <p>
-              All deduplicated questions across both PDFs &mdash; {bankQuestions.length} subject questions plus {mockQuestionsCount} mock test questions.
+              Randomly mixed across all {questions.length} deduplicated questions &mdash; {bankQuestions.length} subject questions plus {mockQuestionsCount} mock test questions.
             </p>
             <div className="fc-footer">
               <span className="fc-meta">
@@ -571,7 +701,13 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
                 className="btn btn-secondary btn-sm"
                 disabled={allPdfStats.matchingCount === 0}
                 onClick={() =>
-                  launchScope('all_pdf', `Complete PDF Bank (All ${questions.length} Questions)`, questions)
+                  launchScope(
+                    'all_pdf',
+                    `Complete Question Bank (Mixed ${questions.length} Qs)`,
+                    questions,
+                    null,
+                    true
+                  )
                 }
               >
                 <Play size={14} /> Start ({allPdfStats.matchingCount})
