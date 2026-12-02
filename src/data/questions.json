@@ -1788,7 +1788,7 @@
     "options": {
       "A": "5; invertible",
       "B": "det(A) = 3; invertible",
-      "C": "3; invertible",
+      "C": "det(A) = 0; singular",
       "D": "4; singular"
     },
     "correctAnswer": "B",
@@ -1809,7 +1809,7 @@
       "options_analysis": {
         "A": "5; invertible — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is det(A) = 3; invertible.",
         "B": "det(A) = 3; invertible — Correct: this option is the derived answer.",
-        "C": "3; invertible — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is det(A) = 3; invertible.",
+        "C": "det(A) = 0; singular — Incorrect: det(A) = 2×2 − 1×1 = 3 ≠ 0, so the matrix is invertible.",
         "D": "4; singular — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is det(A) = 3; invertible."
       },
       "common_mistakes": "Use ad-bc, not ad+bc.",
@@ -2226,7 +2226,7 @@
     "options": {
       "A": "2, 2",
       "B": "1, 2",
-      "C": "2, 1",
+      "C": "4, 1",
       "D": "E[X]=2; Var(X)=1"
     },
     "correctAnswer": "D",
@@ -2246,7 +2246,7 @@
       "options_analysis": {
         "A": "2, 2 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is E[X]=2; Var(X)=1.",
         "B": "1, 2 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is E[X]=2; Var(X)=1.",
-        "C": "2, 1 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is E[X]=2; Var(X)=1.",
+        "C": "4, 1 — Incorrect: E[X] = np = 4 × 0.5 = 2, not 4.",
         "D": "E[X]=2; Var(X)=1 — Correct: this option is the derived answer."
       },
       "common_mistakes": "Variance is npq, not np.",
@@ -2499,7 +2499,7 @@
     "stemHtml": "<p>A 2x2 matrix has eigenvalues 3 and 4. Find its trace and determinant.</p>",
     "diagramSvg": null,
     "options": {
-      "A": "7, 12",
+      "A": "trace=1; determinant=12",
       "B": "trace=7; determinant=12",
       "C": "7, 7",
       "D": "12, 7"
@@ -2519,7 +2519,7 @@
       "calculation_process": "For any square matrix, trace is the sum of eigenvalues. -> Determinant is the product of eigenvalues. -> Trace=3+4=7; determinant=3x4=12.",
       "why_correct": "Option B (trace=7; determinant=12) matches the derived result.",
       "options_analysis": {
-        "A": "7, 12 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is trace=7; determinant=12.",
+        "A": "trace=1; determinant=12 — Incorrect: trace is the sum of eigenvalues (3 + 4 = 7), not 1.",
         "B": "trace=7; determinant=12 — Correct: this option is the derived answer.",
         "C": "7, 7 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is trace=7; determinant=12.",
         "D": "12, 7 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is trace=7; determinant=12."
@@ -3795,7 +3795,7 @@
       "A": "Only reflexive",
       "B": "Reflexive and symmetric",
       "C": "Reflexive and transitive, but not symmetric",
-      "D": "Reflexive and transitive, not symmetric"
+      "D": "Symmetric and transitive, not reflexive"
     },
     "correctAnswer": "C",
     "natRange": null,
@@ -3815,7 +3815,7 @@
         "A": "Only reflexive — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Reflexive and transitive, but not symmetric.",
         "B": "Reflexive and symmetric — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Reflexive and transitive, but not symmetric.",
         "C": "Reflexive and transitive, but not symmetric — Correct: this option is the derived answer.",
-        "D": "Reflexive and transitive, not symmetric — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Reflexive and transitive, but not symmetric."
+        "D": "Symmetric and transitive, not reflexive — Incorrect: divisibility on {1,2,3} is reflexive and transitive, but not symmetric (1 divides 2, 2 does not divide 1)."
       },
       "common_mistakes": "Test symmetry with a concrete counterexample.",
       "exam_shortcut": "Use 1R2 but not 2R1.",
@@ -4264,7 +4264,7 @@
     "options": {
       "A": "Only if connected",
       "B": "Always",
-      "C": "Never",
+      "C": "Yes, if it is planar",
       "D": "No"
     },
     "correctAnswer": "D",
@@ -4283,7 +4283,7 @@
       "options_analysis": {
         "A": "Only if connected — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is No.",
         "B": "Always — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is No.",
-        "C": "Never — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is No.",
+        "C": "Yes, if it is planar — Incorrect: a graph with an odd cycle (length 5) can never be 2-colourable (bipartite), regardless of planarity.",
         "D": "No — Correct: this option is the derived answer."
       },
       "common_mistakes": "One odd cycle is enough to disprove bipartiteness.",
@@ -4427,7 +4427,7 @@
     "diagramSvg": null,
     "options": {
       "A": "Yes, 3&lt;=2",
-      "B": "No, they are incomparable",
+      "B": "Yes, because both divide 6",
       "C": "Yes, 2&lt;=3",
       "D": "No"
     },
@@ -4447,7 +4447,7 @@
       "why_correct": "Option D (No) matches the derived result.",
       "options_analysis": {
         "A": "Yes, 3&lt;=2 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is No.",
-        "B": "No, they are incomparable — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is No.",
+        "B": "Yes, because both divide 6 — Incorrect: comparability under divisibility requires 2 | 3 or 3 | 2, neither of which holds.",
         "C": "Yes, 2&lt;=3 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is No.",
         "D": "No — Correct: this option is the derived answer."
       },
@@ -5900,7 +5900,7 @@
       "A": "Overflow; bit pattern 0101",
       "B": "Overflow; bit pattern is 1010",
       "C": "No overflow; 1010 means 10",
-      "D": "Overflow; bit pattern 1010"
+      "D": "No overflow; bit pattern 0110"
     },
     "correctAnswer": "B",
     "natRange": null,
@@ -5921,7 +5921,7 @@
         "A": "Overflow; bit pattern 0101 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Overflow; bit pattern is 1010.",
         "B": "Overflow; bit pattern is 1010 — Correct: this option is the derived answer.",
         "C": "No overflow; 1010 means 10 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Overflow; bit pattern is 1010.",
-        "D": "Overflow; bit pattern 1010 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Overflow; bit pattern is 1010."
+        "D": "No overflow; bit pattern 0110 — Incorrect: 0111 + 0011 = 1010 (which represents -6 in 4-bit two's complement), so signed overflow occurs."
       },
       "common_mistakes": "Overflow is determined by signed range, not simply by carry out.",
       "exam_shortcut": "Adding two positives and getting a negative sign means overflow.",
@@ -6070,7 +6070,7 @@
       "A": "4 inputs, 8 outputs",
       "B": "16 inputs, 4 outputs",
       "C": "4 inputs and 16 outputs",
-      "D": "4 inputs, 16 outputs"
+      "D": "2 inputs, 16 outputs"
     },
     "correctAnswer": "C",
     "natRange": null,
@@ -6089,7 +6089,7 @@
         "A": "4 inputs, 8 outputs — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is 4 inputs and 16 outputs.",
         "B": "16 inputs, 4 outputs — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is 4 inputs and 16 outputs.",
         "C": "4 inputs and 16 outputs — Correct: this option is the derived answer.",
-        "D": "4 inputs, 16 outputs — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is 4 inputs and 16 outputs."
+        "D": "2 inputs, 16 outputs — Incorrect: a 4-to-16 decoder has 4 input lines and 2^4 = 16 output lines."
       },
       "common_mistakes": "Do not reverse input and output counts.",
       "exam_shortcut": "n inputs create 2^n minterm outputs.",
@@ -8450,7 +8450,7 @@
     "options": {
       "A": "WAR",
       "B": "WAW",
-      "C": "RAW",
+      "C": "Control hazard",
       "D": "RAW data hazard"
     },
     "correctAnswer": "D",
@@ -8470,7 +8470,7 @@
       "options_analysis": {
         "A": "WAR — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is RAW data hazard.",
         "B": "WAW — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is RAW data hazard.",
-        "C": "RAW — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is RAW data hazard.",
+        "C": "Control hazard — Incorrect: using the register loaded by the preceding load instruction creates a Read-After-Write (RAW) data hazard, not a control hazard.",
         "D": "RAW data hazard — Correct: this option is the derived answer."
       },
       "common_mistakes": "The consumer reads a value produced by the earlier load.",
@@ -8614,7 +8614,7 @@
     "options": {
       "A": "Immediate",
       "B": "Base/displacement (indexed) addressing",
-      "C": "Base/displacement",
+      "C": "Register indirect without offset",
       "D": "Direct"
     },
     "correctAnswer": "B",
@@ -8633,7 +8633,7 @@
       "options_analysis": {
         "A": "Immediate — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Base/displacement (indexed) addressing.",
         "B": "Base/displacement (indexed) addressing — Correct: this option is the derived answer.",
-        "C": "Base/displacement — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Base/displacement (indexed) addressing.",
+        "C": "Register indirect without offset — Incorrect: adding a displacement to a base register corresponds to base/displacement addressing, not plain register indirect.",
         "D": "Direct — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Base/displacement (indexed) addressing."
       },
       "common_mistakes": "The displacement is added to a register; it is not the operand itself.",
@@ -8724,7 +8724,7 @@
       "A": "One chip is unused",
       "B": "In parallel for word width",
       "C": "In series to increase depth to 4K",
-      "D": "In parallel to increase width to 32 bits"
+      "D": "In series with a 4-to-1 multiplexer for 8-bit words"
     },
     "correctAnswer": "B",
     "natRange": null,
@@ -8744,7 +8744,7 @@
         "A": "One chip is unused — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is In parallel for word width.",
         "B": "In parallel for word width — Correct: this option is the derived answer.",
         "C": "In series to increase depth to 4K — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is In parallel for word width.",
-        "D": "In parallel to increase width to 32 bits — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is In parallel for word width."
+        "D": "In series with a 4-to-1 multiplexer for 8-bit words — Incorrect: connecting 1K × 8 chips in parallel combines their 8-bit outputs to form a 1K × 32 memory."
       },
       "common_mistakes": "Parallel chips increase word width; cascading addresses increases depth.",
       "exam_shortcut": "1K x 8 to 1K x 32 needs four parallel chips.",
@@ -8886,7 +8886,7 @@
     "options": {
       "A": "44, carry 0",
       "B": "44 with carry-out 1",
-      "C": "44, carry 1",
+      "C": "56, carry 1",
       "D": "300, carry 0"
     },
     "correctAnswer": "B",
@@ -8906,7 +8906,7 @@
       "options_analysis": {
         "A": "44, carry 0 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is 44 with carry-out 1.",
         "B": "44 with carry-out 1 — Correct: this option is the derived answer.",
-        "C": "44, carry 1 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is 44 with carry-out 1.",
+        "C": "56, carry 1 — Incorrect: 200 + 100 = 300 = 256 + 44, so the 8-bit sum is 44 with carry-out 1.",
         "D": "300, carry 0 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is 44 with carry-out 1."
       },
       "common_mistakes": "The 8-bit stored result is modulo 256; carry-out is reported separately.",
@@ -8942,7 +8942,7 @@
       "A": "1.5 s",
       "B": "1 second",
       "C": "0.5 s",
-      "D": "1 s"
+      "D": "2 s"
     },
     "correctAnswer": "B",
     "natRange": null,
@@ -8962,7 +8962,7 @@
         "A": "1.5 s — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is 1 second.",
         "B": "1 second — Correct: this option is the derived answer.",
         "C": "0.5 s — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is 1 second.",
-        "D": "1 s — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is 1 second."
+        "D": "2 s — Incorrect: CPU time = (2×10^9 × 1.5) / (3×10^9) = 1 second, not 2 s."
       },
       "common_mistakes": "Convert GHz to cycles per second.",
       "exam_shortcut": "IC x CPI / frequency.",
@@ -11755,7 +11755,7 @@
       "A": "Leftmost node",
       "B": "Root always",
       "C": "The rightmost node",
-      "D": "Rightmost node"
+      "D": "Parent of the root"
     },
     "correctAnswer": "C",
     "natRange": null,
@@ -11775,7 +11775,7 @@
         "A": "Leftmost node — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is The rightmost node.",
         "B": "Root always — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is The rightmost node.",
         "C": "The rightmost node — Correct: this option is the derived answer.",
-        "D": "Rightmost node — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is The rightmost node."
+        "D": "Parent of the root — Incorrect: the root has no parent, and the maximum key is found by following right pointers to the rightmost node."
       },
       "common_mistakes": "The root need not be the maximum.",
       "exam_shortcut": "Maximum = keep moving right.",
@@ -12079,7 +12079,7 @@
     "stemHtml": "<p>A local automatic variable in C is declared inside a function without static. What is its usual lifetime?</p>",
     "diagramSvg": null,
     "options": {
-      "A": "During execution of its defining block",
+      "A": "Only during compilation",
       "B": "During execution of the block in which it is defined",
       "C": "Entire program",
       "D": "Until the next function call only"
@@ -12098,7 +12098,7 @@
       "calculation_process": "An automatic local object is created when execution enters its block and its lifetime ends when execution leaves the block. -> A static local has program-long storage duration; that is a different declaration.",
       "why_correct": "Option B (During execution of the block in which it is defined) matches the derived result.",
       "options_analysis": {
-        "A": "During execution of its defining block — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is During execution of the block in which it is defined.",
+        "A": "Only during compilation — Incorrect: an automatic local variable exists during runtime execution of the block in which it is defined.",
         "B": "During execution of the block in which it is defined — Correct: this option is the derived answer.",
         "C": "Entire program — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is During execution of the block in which it is defined.",
         "D": "Until the next function call only — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is During execution of the block in which it is defined."
@@ -12409,7 +12409,7 @@
       "A": "Expression value 6; final x=5",
       "B": "6; x=6",
       "C": "7; x=5",
-      "D": "6; x=5"
+      "D": "7; x=4"
     },
     "correctAnswer": "A",
     "natRange": null,
@@ -12429,7 +12429,7 @@
         "A": "Expression value 6; final x=5 — Correct: this option is the derived answer.",
         "B": "6; x=6 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Expression value 6; final x=5.",
         "C": "7; x=5 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Expression value 6; final x=5.",
-        "D": "6; x=5 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Expression value 6; final x=5."
+        "D": "7; x=4 — Incorrect: post-increment x++ evaluates to the old value 4 (giving 4 + 2 = 6) and increments x to 5."
       },
       "common_mistakes": "The expression uses the old value; the variable is incremented as a side effect.",
       "exam_shortcut": "x++ contributes old x, then updates x.",
@@ -15180,7 +15180,7 @@
       "A": "Choose the interval with the earliest finishing time",
       "B": "Shortest duration",
       "C": "Earliest start time",
-      "D": "Earliest finishing time"
+      "D": "Latest finishing time"
     },
     "correctAnswer": "A",
     "natRange": null,
@@ -15199,7 +15199,7 @@
         "A": "Choose the interval with the earliest finishing time — Correct: this option is the derived answer.",
         "B": "Shortest duration — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Choose the interval with the earliest finishing time.",
         "C": "Earliest start time — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Choose the interval with the earliest finishing time.",
-        "D": "Earliest finishing time — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Choose the interval with the earliest finishing time."
+        "D": "Latest finishing time — Incorrect: greedily picking the interval with the earliest finishing time maximizes remaining time for subsequent intervals."
       },
       "common_mistakes": "Earliest start or shortest duration is not always optimal.",
       "exam_shortcut": "Sort by finish time and repeatedly take the next compatible interval.",
@@ -15231,7 +15231,7 @@
     "stemHtml": "<p>For 0/1 knapsack, what does the state DP[i][w] commonly represent?</p>",
     "diagramSvg": null,
     "options": {
-      "A": "Maximum value using first i items with capacity w",
+      "A": "Minimum weight using all items with value w",
       "B": "Minimum weight of all items",
       "C": "Maximum value using the first i items with capacity w",
       "D": "Number of subsets of weight exactly w"
@@ -15250,7 +15250,7 @@
       "calculation_process": "The state records the best achievable value after considering a prefix of items. -> The capacity dimension is w, and items cannot be reused in 0/1 knapsack.",
       "why_correct": "Option C (Maximum value using the first i items with capacity w) matches the derived result.",
       "options_analysis": {
-        "A": "Maximum value using first i items with capacity w — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Maximum value using the first i items with capacity w.",
+        "A": "Minimum weight using all items with value w — Incorrect: DP[i][w] represents the maximum value achievable using the first i items within capacity w.",
         "B": "Minimum weight of all items — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Maximum value using the first i items with capacity w.",
         "C": "Maximum value using the first i items with capacity w — Correct: this option is the derived answer.",
         "D": "Number of subsets of weight exactly w — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Maximum value using the first i items with capacity w."
@@ -18501,7 +18501,7 @@
       "A": "A given program halts on a given input",
       "B": "A grammar is ambiguous",
       "C": "A DFA accepts a string",
-      "D": "A program halts on a given input"
+      "D": "A program compiles without syntax errors"
     },
     "correctAnswer": "A",
     "natRange": null,
@@ -18521,7 +18521,7 @@
         "A": "A given program halts on a given input — Correct: this option is the derived answer.",
         "B": "A grammar is ambiguous — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is A given program halts on a given input.",
         "C": "A DFA accepts a string — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is A given program halts on a given input.",
-        "D": "A program halts on a given input — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is A given program halts on a given input."
+        "D": "A program compiles without syntax errors — Incorrect: syntax checking is decidable, whereas the halting problem asks whether a given program halts on a given input."
       },
       "common_mistakes": "The problem concerns arbitrary programs and inputs, not a particular simulation.",
       "exam_shortcut": "Program + input -&gt; does execution halt?",
@@ -18776,7 +18776,7 @@
       "A": "Only a",
       "B": "Only even numbers of a",
       "C": "It generates all nonempty strings of a",
-      "D": "All nonempty strings of a"
+      "D": "All strings of a including epsilon"
     },
     "correctAnswer": "C",
     "natRange": null,
@@ -18796,7 +18796,7 @@
         "A": "Only a — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is It generates all nonempty strings of a.",
         "B": "Only even numbers of a — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is It generates all nonempty strings of a.",
         "C": "It generates all nonempty strings of a — Correct: this option is the derived answer.",
-        "D": "All nonempty strings of a — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is It generates all nonempty strings of a."
+        "D": "All strings of a including epsilon — Incorrect: every derivation from S -> SS | a produces at least one 'a', so epsilon is not in the language."
       },
       "common_mistakes": "There is no epsilon production, so the empty string is excluded.",
       "exam_shortcut": "S-&gt;a base plus SS concatenation yields a+.",
@@ -18885,7 +18885,7 @@
       "A": "Only for regular languages",
       "B": "Yes, strictly more",
       "C": "No; they are equivalent in language-recognition power",
-      "D": "No; equivalent in language-recognition power"
+      "D": "Yes; single-tape TMs cannot recognise CFLs"
     },
     "correctAnswer": "C",
     "natRange": null,
@@ -18904,7 +18904,7 @@
         "A": "Only for regular languages — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is No; they are equivalent in language-recognition power.",
         "B": "Yes, strictly more — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is No; they are equivalent in language-recognition power.",
         "C": "No; they are equivalent in language-recognition power — Correct: this option is the derived answer.",
-        "D": "No; equivalent in language-recognition power — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is No; they are equivalent in language-recognition power."
+        "D": "Yes; single-tape TMs cannot recognise CFLs — Incorrect: single-tape and multi-tape Turing machines recognize the exact same class of languages."
       },
       "common_mistakes": "Time efficiency may differ, but computability power is unchanged.",
       "exam_shortcut": "More tapes affect convenience/time, not recognisable languages.",
@@ -18937,7 +18937,7 @@
     "diagramSvg": null,
     "options": {
       "A": "A -&gt; alpha, where A is one nonterminal",
-      "B": "A -&gt; alpha, with A one nonterminal",
+      "B": "alpha -&gt; beta, where alpha has two nonterminals",
       "C": "aA -&gt; B",
       "D": "AB -&gt; a"
     },
@@ -18956,7 +18956,7 @@
       "why_correct": "Option A (A -&gt; alpha, where A is one nonterminal) matches the derived result.",
       "options_analysis": {
         "A": "A -&gt; alpha, where A is one nonterminal — Correct: this option is the derived answer.",
-        "B": "A -&gt; alpha, with A one nonterminal — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is A -&gt; alpha, where A is one nonterminal.",
+        "B": "alpha -&gt; beta, where alpha has two nonterminals — Incorrect: a context-free grammar allows only a single nonterminal on the left-hand side.",
         "C": "aA -&gt; B — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is A -&gt; alpha, where A is one nonterminal.",
         "D": "AB -&gt; a — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is A -&gt; alpha, where A is one nonterminal."
       },
@@ -19047,7 +19047,7 @@
     "options": {
       "A": "A DFA recognises it",
       "B": "A Turing machine recognises it",
-      "C": "A TM recognises it",
+      "C": "A pushdown automaton recognises it",
       "D": "A TM always halts"
     },
     "correctAnswer": "B",
@@ -19067,7 +19067,7 @@
       "options_analysis": {
         "A": "A DFA recognises it — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is A Turing machine recognises it.",
         "B": "A Turing machine recognises it — Correct: this option is the derived answer.",
-        "C": "A TM recognises it — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is A Turing machine recognises it.",
+        "C": "A pushdown automaton recognises it — Incorrect: PDAs recognize context-free languages, a proper subset of recursively enumerable languages.",
         "D": "A TM always halts — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is A Turing machine recognises it."
       },
       "common_mistakes": "A recursively enumerable language need not be decidable.",
@@ -19102,7 +19102,7 @@
     "options": {
       "A": "Only by reading all input without state changes",
       "B": "Final state or empty stack, depending on the chosen definition",
-      "C": "Final state or empty stack, depending on definition",
+      "C": "Only by visiting every state at least once",
       "D": "Only by returning to the start state"
     },
     "correctAnswer": "B",
@@ -19121,7 +19121,7 @@
       "options_analysis": {
         "A": "Only by reading all input without state changes — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Final state or empty stack, depending on the chosen definition.",
         "B": "Final state or empty stack, depending on the chosen definition — Correct: this option is the derived answer.",
-        "C": "Final state or empty stack, depending on definition — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Final state or empty stack, depending on the chosen definition.",
+        "C": "Only by visiting every state at least once — Incorrect: standard PDA acceptance is defined either by reaching a final state or by emptying the stack.",
         "D": "Only by returning to the start state — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Final state or empty stack, depending on the chosen definition."
       },
       "common_mistakes": "Do not assume a single acceptance convention without reading the question.",
@@ -20761,7 +20761,7 @@
       "A": "The parser cannot decide whether to shift the next input symbol or reduce by a production",
       "B": "The grammar has no start symbol",
       "C": "Two different lexical tokens match",
-      "D": "The parser cannot choose shift versus reduce"
+      "D": "Two different reduce actions conflict on the same lookahead"
     },
     "correctAnswer": "A",
     "natRange": null,
@@ -20781,7 +20781,7 @@
         "A": "The parser cannot decide whether to shift the next input symbol or reduce by a production — Correct: this option is the derived answer.",
         "B": "The grammar has no start symbol — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is The parser cannot decide whether to shift the next input symbol or reduce by a production.",
         "C": "Two different lexical tokens match — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is The parser cannot decide whether to shift the next input symbol or reduce by a production.",
-        "D": "The parser cannot choose shift versus reduce — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is The parser cannot decide whether to shift the next input symbol or reduce by a production."
+        "D": "Two different reduce actions conflict on the same lookahead — Incorrect: that describes a reduce-reduce conflict, not a shift-reduce conflict."
       },
       "common_mistakes": "A shift-reduce conflict is different from a reduce-reduce conflict.",
       "exam_shortcut": "Shift consumes; reduce applies a production.",
@@ -20919,7 +20919,7 @@
       "A": "Conditional branch plus labels and unconditional jump",
       "B": "A single load instruction",
       "C": "Only one arithmetic instruction",
-      "D": "Conditional branch plus labels and jump"
+      "D": "Only a single unconditional jump without labels"
     },
     "correctAnswer": "A",
     "natRange": null,
@@ -20939,7 +20939,7 @@
         "A": "Conditional branch plus labels and unconditional jump — Correct: this option is the derived answer.",
         "B": "A single load instruction — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Conditional branch plus labels and unconditional jump.",
         "C": "Only one arithmetic instruction — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Conditional branch plus labels and unconditional jump.",
-        "D": "Conditional branch plus labels and jump — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Conditional branch plus labels and unconditional jump."
+        "D": "Only a single unconditional jump without labels — Incorrect: an if-else statement requires a conditional branch to select between the true and false branches."
       },
       "common_mistakes": "Control flow requires branches, not just arithmetic assignments.",
       "exam_shortcut": "Test -&gt; branch to else -&gt; then block -&gt; jump end -&gt; else block.",
@@ -21136,7 +21136,7 @@
     "diagramSvg": null,
     "options": {
       "A": "Its current value may be used along some path before being redefined",
-      "B": "Its current value may be used before redefinition",
+      "B": "Its value is never read anywhere in the program",
       "C": "It is stored in a register",
       "D": "It has been declared"
     },
@@ -21155,7 +21155,7 @@
       "why_correct": "Option A (Its current value may be used along some path before being redefined) matches the derived result.",
       "options_analysis": {
         "A": "Its current value may be used along some path before being redefined — Correct: this option is the derived answer.",
-        "B": "Its current value may be used before redefinition — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Its current value may be used along some path before being redefined.",
+        "B": "Its value is never read anywhere in the program — Incorrect: a variable whose value is never read is dead, not live.",
         "C": "It is stored in a register — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Its current value may be used along some path before being redefined.",
         "D": "It has been declared — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Its current value may be used along some path before being redefined."
       },
@@ -21192,7 +21192,7 @@
       "A": "OUT[B]=intersection of predecessor OUT sets",
       "B": "OUT[B] = union of IN[S] over successors S",
       "C": "OUT[B]=USE[B] union DEF[B]",
-      "D": "OUT[B]=union of IN[S] for successors S"
+      "D": "OUT[B]=intersection of IN[S] over successors S"
     },
     "correctAnswer": "B",
     "natRange": null,
@@ -21212,7 +21212,7 @@
         "A": "OUT[B]=intersection of predecessor OUT sets — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is OUT[B] = union of IN[S] over successors S.",
         "B": "OUT[B] = union of IN[S] over successors S — Correct: this option is the derived answer.",
         "C": "OUT[B]=USE[B] union DEF[B] — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is OUT[B] = union of IN[S] over successors S.",
-        "D": "OUT[B]=union of IN[S] for successors S — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is OUT[B] = union of IN[S] over successors S."
+        "D": "OUT[B]=intersection of IN[S] over successors S — Incorrect: liveness is a may-analysis, so OUT[B] takes the union (not intersection) of IN[S] over successors."
       },
       "common_mistakes": "Do not use predecessor sets; liveness is propagated backward from successors.",
       "exam_shortcut": "OUT = union of successor IN.",
@@ -21354,7 +21354,7 @@
     "options": {
       "A": "Only operator precedence",
       "B": "Disjoint FIRST sets, with FOLLOW handling epsilon alternatives",
-      "C": "Disjoint FIRST sets and FOLLOW checks for epsilon",
+      "C": "Identical FIRST sets for all productions of a nonterminal",
       "D": "Only left recursion"
     },
     "correctAnswer": "B",
@@ -21374,7 +21374,7 @@
       "options_analysis": {
         "A": "Only operator precedence — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Disjoint FIRST sets, with FOLLOW handling epsilon alternatives.",
         "B": "Disjoint FIRST sets, with FOLLOW handling epsilon alternatives — Correct: this option is the derived answer.",
-        "C": "Disjoint FIRST sets and FOLLOW checks for epsilon — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Disjoint FIRST sets, with FOLLOW handling epsilon alternatives.",
+        "C": "Identical FIRST sets for all productions of a nonterminal — Incorrect: LL(1) predictive parsing requires disjoint lookahead sets so each alternative can be chosen unambiguously.",
         "D": "Only left recursion — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Disjoint FIRST sets, with FOLLOW handling epsilon alternatives."
       },
       "common_mistakes": "The epsilon case requires FOLLOW-set checks.",
@@ -24213,7 +24213,7 @@
     "diagramSvg": null,
     "options": {
       "A": "It eliminates page faults",
-      "B": "Pages are loaded only when referenced",
+      "B": "Pages are preloaded into memory before process execution",
       "C": "Pages are loaded into memory only when referenced",
       "D": "All pages are loaded before execution"
     },
@@ -24232,7 +24232,7 @@
       "why_correct": "Option C (Pages are loaded into memory only when referenced) matches the derived result.",
       "options_analysis": {
         "A": "It eliminates page faults — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Pages are loaded into memory only when referenced.",
-        "B": "Pages are loaded only when referenced — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Pages are loaded into memory only when referenced.",
+        "B": "Pages are preloaded into memory before process execution — Incorrect: demand paging defers loading pages until they are actually referenced.",
         "C": "Pages are loaded into memory only when referenced — Correct: this option is the derived answer.",
         "D": "All pages are loaded before execution — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Pages are loaded into memory only when referenced."
       },
@@ -24368,7 +24368,7 @@
     "diagramSvg": null,
     "options": {
       "A": "Address space and process resources",
-      "B": "Address space",
+      "B": "CPU registers",
       "C": "Stack",
       "D": "Program counter"
     },
@@ -24387,7 +24387,7 @@
       "why_correct": "Option A (Address space and process resources) matches the derived result.",
       "options_analysis": {
         "A": "Address space and process resources — Correct: this option is the derived answer.",
-        "B": "Address space — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Address space and process resources.",
+        "B": "CPU registers — Incorrect: each thread maintains its own register set and stack, while sharing the process address space and resources.",
         "C": "Stack — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Address space and process resources.",
         "D": "Program counter — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Address space and process resources."
       },
@@ -24802,7 +24802,7 @@
     "diagramSvg": null,
     "options": {
       "A": "A cache line misses",
-      "B": "A referenced page is not resident",
+      "B": "A referenced byte is found in L1 cache",
       "C": "The CPU executes a branch",
       "D": "A referenced virtual page is not currently mapped to a resident physical frame"
     },
@@ -24821,7 +24821,7 @@
       "why_correct": "Option D (A referenced virtual page is not currently mapped to a resident physical frame) matches the derived result.",
       "options_analysis": {
         "A": "A cache line misses — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is A referenced virtual page is not currently mapped to a resident physical frame.",
-        "B": "A referenced page is not resident — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is A referenced virtual page is not currently mapped to a resident physical frame.",
+        "B": "A referenced byte is found in L1 cache — Incorrect: an L1 cache hit is served in hardware without any page fault.",
         "C": "The CPU executes a branch — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is A referenced virtual page is not currently mapped to a resident physical frame.",
         "D": "A referenced virtual page is not currently mapped to a resident physical frame — Correct: this option is the derived answer."
       },
@@ -24858,7 +24858,7 @@
       "A": "Tree-structured directories with separate directories",
       "B": "No directory structure",
       "C": "Single-level directory only",
-      "D": "Tree-structured directories"
+      "D": "Single-level flat directory with globally unique names"
     },
     "correctAnswer": "A",
     "natRange": null,
@@ -24877,7 +24877,7 @@
         "A": "Tree-structured directories with separate directories — Correct: this option is the derived answer.",
         "B": "No directory structure — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Tree-structured directories with separate directories.",
         "C": "Single-level directory only — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Tree-structured directories with separate directories.",
-        "D": "Tree-structured directories — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Tree-structured directories with separate directories."
+        "D": "Single-level flat directory with globally unique names — Incorrect: a single-level directory forces all files to have unique names globally."
       },
       "common_mistakes": "A path distinguishes files even when base names match.",
       "exam_shortcut": "Different parent directories allow same basename.",
@@ -24909,7 +24909,7 @@
     "stemHtml": "<p>A context switch occurs when the operating system:</p>",
     "diagramSvg": null,
     "options": {
-      "A": "Saves one execution state and restores another",
+      "A": "Translates a virtual address using the TLB",
       "B": "Only allocates disk blocks",
       "C": "Saves one process/thread execution state and restores another",
       "D": "Changes a source-code variable"
@@ -24929,7 +24929,7 @@
       "calculation_process": "The CPU state of the running execution context is saved. -> The scheduler selects another runnable context and the OS restores its state. -> This is a context switch.",
       "why_correct": "Option C (Saves one process/thread execution state and restores another) matches the derived result.",
       "options_analysis": {
-        "A": "Saves one execution state and restores another — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Saves one process/thread execution state and restores another.",
+        "A": "Translates a virtual address using the TLB — Incorrect: TLB address translation happens on memory accesses without switching execution contexts.",
         "B": "Only allocates disk blocks — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Saves one process/thread execution state and restores another.",
         "C": "Saves one process/thread execution state and restores another — Correct: this option is the derived answer.",
         "D": "Changes a source-code variable — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Saves one process/thread execution state and restores another."
@@ -25128,7 +25128,7 @@
     "stemHtml": "<p>A system is in a safe state when:</p>",
     "diagramSvg": null,
     "options": {
-      "A": "A safe completion sequence exists",
+      "A": "Every process already holds its maximum required resources",
       "B": "All processes are running",
       "C": "No process is waiting",
       "D": "There exists an order in which every process can obtain its remaining resources and finish"
@@ -25147,7 +25147,7 @@
       "calculation_process": "A safe sequence demonstrates that all processes can complete in some order. -> It does not mean no process is currently waiting.",
       "why_correct": "Option D (There exists an order in which every process can obtain its remaining resources and finish) matches the derived result.",
       "options_analysis": {
-        "A": "A safe completion sequence exists — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is There exists an order in which every process can obtain its remaining resources and finish.",
+        "A": "Every process already holds its maximum required resources — Incorrect: a state is safe as long as there exists a sequence allowing each process to acquire remaining needs and finish.",
         "B": "All processes are running — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is There exists an order in which every process can obtain its remaining resources and finish.",
         "C": "No process is waiting — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is There exists an order in which every process can obtain its remaining resources and finish.",
         "D": "There exists an order in which every process can obtain its remaining resources and finish — Correct: this option is the derived answer."
@@ -27322,7 +27322,7 @@
     "diagramSvg": null,
     "options": {
       "A": "Belong to different transactions, access the same data item, and at least one is a write",
-      "B": "Belong to different transactions, same item, at least one write",
+      "B": "Belong to different transactions and both are reads on the same item",
       "C": "Are in the same transaction",
       "D": "Access different items"
     },
@@ -27341,7 +27341,7 @@
       "why_correct": "Option A (Belong to different transactions, access the same data item, and at least one is a write) matches the derived result.",
       "options_analysis": {
         "A": "Belong to different transactions, access the same data item, and at least one is a write — Correct: this option is the derived answer.",
-        "B": "Belong to different transactions, same item, at least one write — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Belong to different transactions, access the same data item, and at least one is a write.",
+        "B": "Belong to different transactions and both are reads on the same item — Incorrect: two read operations on the same item do not conflict.",
         "C": "Are in the same transaction — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Belong to different transactions, access the same data item, and at least one is a write.",
         "D": "Access different items — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Belong to different transactions, access the same data item, and at least one is a write."
       },
@@ -28026,7 +28026,7 @@
     "options": {
       "A": "One entry per file",
       "B": "An index entry for every search-key value or record",
-      "C": "One entry for every record/search-key value",
+      "C": "An index entry only for selected blocks or sparse keys",
       "D": "Only the first key"
     },
     "correctAnswer": "B",
@@ -28045,7 +28045,7 @@
       "options_analysis": {
         "A": "One entry per file — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is An index entry for every search-key value or record.",
         "B": "An index entry for every search-key value or record — Correct: this option is the derived answer.",
-        "C": "One entry for every record/search-key value — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is An index entry for every search-key value or record.",
+        "C": "An index entry only for selected blocks or sparse keys — Incorrect: that describes a sparse index, whereas a dense index has an entry for every search-key value or record.",
         "D": "Only the first key — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is An index entry for every search-key value or record."
       },
       "common_mistakes": "Sparse indexing relies on ordered data and block-level lookup.",
@@ -28134,7 +28134,7 @@
     "options": {
       "A": "Relations are sets and do not contain duplicate tuples",
       "B": "Relations are multisets by definition",
-      "C": "Relations are sets with no duplicate tuples",
+      "C": "Relations must allow duplicate tuples by default",
       "D": "Every relation is ordered"
     },
     "correctAnswer": "A",
@@ -28153,7 +28153,7 @@
       "options_analysis": {
         "A": "Relations are sets and do not contain duplicate tuples — Correct: this option is the derived answer.",
         "B": "Relations are multisets by definition — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Relations are sets and do not contain duplicate tuples.",
-        "C": "Relations are sets with no duplicate tuples — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Relations are sets and do not contain duplicate tuples.",
+        "C": "Relations must allow duplicate tuples by default — Incorrect: in the formal relational model, relations are mathematical sets and forbid duplicate tuples.",
         "D": "Every relation is ordered — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Relations are sets and do not contain duplicate tuples."
       },
       "common_mistakes": "Do not confuse SQL bag semantics with the classical relational model.",
@@ -29653,7 +29653,7 @@
       "A": "To eliminate all headers",
       "B": "To modularise functions through well-defined service interfaces",
       "C": "To require one protocol for all networks",
-      "D": "To modularise functions through service interfaces"
+      "D": "To merge all physical and application logic into one layer"
     },
     "correctAnswer": "B",
     "natRange": null,
@@ -29672,7 +29672,7 @@
         "A": "To eliminate all headers — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is To modularise functions through well-defined service interfaces.",
         "B": "To modularise functions through well-defined service interfaces — Correct: this option is the derived answer.",
         "C": "To require one protocol for all networks — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is To modularise functions through well-defined service interfaces.",
-        "D": "To modularise functions through service interfaces — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is To modularise functions through well-defined service interfaces."
+        "D": "To merge all physical and application logic into one layer — Incorrect: layering separates concerns rather than merging all protocols into a single layer."
       },
       "common_mistakes": "Layering does not eliminate headers; encapsulation is a consequence.",
       "exam_shortcut": "Layering = modular services and interfaces.",
@@ -29813,7 +29813,7 @@
     "stemHtml": "<p>In CRC, what operation is used for polynomial division over GF(2)?</p>",
     "diagramSvg": null,
     "options": {
-      "A": "Modulo-2 division using XOR",
+      "A": "Floating-point division with rounding",
       "B": "Modulo-2 division using XOR and no carries/borrows",
       "C": "Two's-complement subtraction",
       "D": "Ordinary decimal division"
@@ -29833,7 +29833,7 @@
       "calculation_process": "CRC treats bit strings as polynomials over GF(2). -> Addition and subtraction are both XOR; there are no carries or borrows. -> The remainder is appended to the data.",
       "why_correct": "Option B (Modulo-2 division using XOR and no carries/borrows) matches the derived result.",
       "options_analysis": {
-        "A": "Modulo-2 division using XOR — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Modulo-2 division using XOR and no carries/borrows.",
+        "A": "Floating-point division with rounding — Incorrect: CRC uses polynomial modulo-2 arithmetic over GF(2) via XOR without carries or borrows.",
         "B": "Modulo-2 division using XOR and no carries/borrows — Correct: this option is the derived answer.",
         "C": "Two's-complement subtraction — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Modulo-2 division using XOR and no carries/borrows.",
         "D": "Ordinary decimal division — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Modulo-2 division using XOR and no carries/borrows."
@@ -29923,7 +29923,7 @@
     "diagramSvg": null,
     "options": {
       "A": "Immediately reserves the channel permanently",
-      "B": "Stops, signals collision and retries after backoff",
+      "B": "Doubles transmission rate immediately without backoff",
       "C": "Stops transmission, sends/observes jam signal, then retries after backoff",
       "D": "Continues transmitting without change"
     },
@@ -29943,7 +29943,7 @@
       "why_correct": "Option C (Stops transmission, sends/observes jam signal, then retries after backoff) matches the derived result.",
       "options_analysis": {
         "A": "Immediately reserves the channel permanently — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Stops transmission, sends/observes jam signal, then retries after backoff.",
-        "B": "Stops, signals collision and retries after backoff — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Stops transmission, sends/observes jam signal, then retries after backoff.",
+        "B": "Doubles transmission rate immediately without backoff — Incorrect: CSMA/CD aborts the frame, sends a jam signal, and waits a random exponential backoff before retrying.",
         "C": "Stops transmission, sends/observes jam signal, then retries after backoff — Correct: this option is the derived answer.",
         "D": "Continues transmitting without change — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Stops transmission, sends/observes jam signal, then retries after backoff."
       },
@@ -30195,7 +30195,7 @@
     "stemHtml": "<p>What does network address translation (NAT) commonly allow at an IPv4 gateway?</p>",
     "diagramSvg": null,
     "options": {
-      "A": "Multiple private hosts to share one public address using ports",
+      "A": "Every private host to receive a globally unique public IPv4 address statically",
       "B": "Multiple private hosts to share one public IPv4 address using port mappings",
       "C": "Replace TCP with UDP",
       "D": "Encrypt all packets"
@@ -30214,7 +30214,7 @@
       "calculation_process": "NAT rewrites address/port fields at a gateway. -> Many private hosts can share one public address by using different transport-layer port mappings.",
       "why_correct": "Option B (Multiple private hosts to share one public IPv4 address using port mappings) matches the derived result.",
       "options_analysis": {
-        "A": "Multiple private hosts to share one public address using ports — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Multiple private hosts to share one public IPv4 address using port mappings.",
+        "A": "Every private host to receive a globally unique public IPv4 address statically — Incorrect: NAT/NAPT maps multiple private addresses onto one shared public IPv4 address using port numbers.",
         "B": "Multiple private hosts to share one public IPv4 address using port mappings — Correct: this option is the derived answer.",
         "C": "Replace TCP with UDP — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Multiple private hosts to share one public IPv4 address using port mappings.",
         "D": "Encrypt all packets — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Multiple private hosts to share one public IPv4 address using port mappings."
@@ -30252,7 +30252,7 @@
       "A": "The amount of unacknowledged data the sender may have outstanding due to receiver buffer capacity",
       "B": "Only the size of one IP packet",
       "C": "The number of DNS queries",
-      "D": "Outstanding data based on receiver buffer capacity"
+      "D": "The maximum hop count (TTL) of an IPv4 packet"
     },
     "correctAnswer": "A",
     "natRange": null,
@@ -30272,7 +30272,7 @@
         "A": "The amount of unacknowledged data the sender may have outstanding due to receiver buffer capacity — Correct: this option is the derived answer.",
         "B": "Only the size of one IP packet — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is The amount of unacknowledged data the sender may have outstanding due to receiver buffer capacity.",
         "C": "The number of DNS queries — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is The amount of unacknowledged data the sender may have outstanding due to receiver buffer capacity.",
-        "D": "Outstanding data based on receiver buffer capacity — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is The amount of unacknowledged data the sender may have outstanding due to receiver buffer capacity."
+        "D": "The maximum hop count (TTL) of an IPv4 packet — Incorrect: TTL is an IP-layer hop limit, unrelated to TCP's advertised receive window."
       },
       "common_mistakes": "Receiver window and congestion window are distinct constraints.",
       "exam_shortcut": "rwnd protects receiver; cwnd protects network.",
@@ -30500,7 +30500,7 @@
     "diagramSvg": null,
     "options": {
       "A": "Encrypt TCP payloads",
-      "B": "Translate domain names into resource records",
+      "B": "Assign MAC addresses dynamically on a LAN",
       "C": "Translate domain names into resource records such as IP addresses",
       "D": "Route packets using link-state updates"
     },
@@ -30519,7 +30519,7 @@
       "why_correct": "Option C (Translate domain names into resource records such as IP addresses) matches the derived result.",
       "options_analysis": {
         "A": "Encrypt TCP payloads — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Translate domain names into resource records such as IP addresses.",
-        "B": "Translate domain names into resource records — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Translate domain names into resource records such as IP addresses.",
+        "B": "Assign MAC addresses dynamically on a LAN — Incorrect: ARP resolves IP addresses to MAC addresses on a LAN, whereas DNS resolves domain names to resource records.",
         "C": "Translate domain names into resource records such as IP addresses — Correct: this option is the derived answer.",
         "D": "Route packets using link-state updates — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Translate domain names into resource records such as IP addresses."
       },
@@ -30663,7 +30663,7 @@
     "diagramSvg": null,
     "options": {
       "A": "DNS caching",
-      "B": "Ordered byte-stream delivery and retransmission",
+      "B": "Physical-layer clock synchronization",
       "C": "Ordered byte-stream delivery and loss detection/retransmission",
       "D": "IP address assignment"
     },
@@ -30682,7 +30682,7 @@
       "why_correct": "Option C (Ordered byte-stream delivery and loss detection/retransmission) matches the derived result.",
       "options_analysis": {
         "A": "DNS caching — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Ordered byte-stream delivery and loss detection/retransmission.",
-        "B": "Ordered byte-stream delivery and retransmission — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Ordered byte-stream delivery and loss detection/retransmission.",
+        "B": "Physical-layer clock synchronization — Incorrect: clock synchronization is a physical-layer concern; TCP sequence numbers enable ordered delivery and loss detection/retransmission.",
         "C": "Ordered byte-stream delivery and loss detection/retransmission — Correct: this option is the derived answer.",
         "D": "IP address assignment — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Ordered byte-stream delivery and loss detection/retransmission."
       },
@@ -30716,7 +30716,7 @@
     "stemHtml": "<p>When application data is passed down a layered network stack, what is the usual effect of encapsulation?</p>",
     "diagramSvg": null,
     "options": {
-      "A": "Each lower layer adds control information",
+      "A": "Each lower layer strips off all previous headers",
       "B": "All higher-layer headers are removed",
       "C": "Each lower layer adds its own control header (and sometimes trailer)",
       "D": "The message becomes a single circuit"
@@ -30735,7 +30735,7 @@
       "calculation_process": "Transport, network and link layers add protocol control information. -> The payload from the higher layer is carried inside the lower layer unit.",
       "why_correct": "Option C (Each lower layer adds its own control header (and sometimes trailer)) matches the derived result.",
       "options_analysis": {
-        "A": "Each lower layer adds control information — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Each lower layer adds its own control header (and sometimes trailer).",
+        "A": "Each lower layer strips off all previous headers — Incorrect: headers are stripped during decapsulation at the receiver, whereas encapsulation adds each layer's control header.",
         "B": "All higher-layer headers are removed — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Each lower layer adds its own control header (and sometimes trailer).",
         "C": "Each lower layer adds its own control header (and sometimes trailer) — Correct: this option is the derived answer.",
         "D": "The message becomes a single circuit — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Each lower layer adds its own control header (and sometimes trailer)."
@@ -33116,7 +33116,7 @@
       "A": "7.2 days",
       "B": "8",
       "C": "6.5",
-      "D": "7.2"
+      "D": "9 days"
     },
     "correctAnswer": "A",
     "natRange": null,
@@ -33136,7 +33136,7 @@
         "A": "7.2 days — Correct: this option is the derived answer.",
         "B": "8 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is 7.2 days.",
         "C": "6.5 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is 7.2 days.",
-        "D": "7.2 — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is 7.2 days."
+        "D": "9 days — Incorrect: combined rate is 1/12 + 1/18 = 5/36 per day, giving 36/5 = 7.2 days, not 9 days."
       },
       "common_mistakes": "Add rates, not completion times.",
       "exam_shortcut": "LCM 36: rates 3/36 and 2/36.",
@@ -33554,7 +33554,7 @@
     "options": {
       "A": "I only",
       "B": "II only",
-      "C": "Both individually",
+      "C": "Both statements together are necessary, neither alone is sufficient",
       "D": "Both I and II are individually sufficient"
     },
     "correctAnswer": "D",
@@ -33574,7 +33574,7 @@
       "options_analysis": {
         "A": "I only — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Both I and II are individually sufficient.",
         "B": "II only — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Both I and II are individually sufficient.",
-        "C": "Both individually — Incorrect: this distractor does not match the value or rule established in the solution; the correct answer is Both I and II are individually sufficient.",
+        "C": "Both statements together are necessary, neither alone is sufficient — Incorrect: Statement I alone proves n is even, and Statement II alone also proves n is even.",
         "D": "Both I and II are individually sufficient — Correct: this option is the derived answer."
       },
       "common_mistakes": "Test sufficiency independently; do not require both statements.",
