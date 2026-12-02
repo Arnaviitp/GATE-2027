@@ -410,7 +410,7 @@ export const SolutionPanel: React.FC<SolutionPanelProps> = ({ question, userAnsw
               <ol className="sol-steps-list">
                 {sol.step_by_step.map((step, idx) => (
                   <li key={idx}>
-                    <MathHtml html={step} />
+                    <MathHtml html={step.replace(/^\s*(?:[-*•]\s+|\d+[.)]\s+)/, '')} />
                   </li>
                 ))}
               </ol>
