@@ -393,25 +393,39 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
             {searchMatches.length === 0 ? (
               <div className="search-empty">No questions matched &ldquo;{searchQuery}&rdquo;.</div>
             ) : (
-              searchMatches.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="search-result-item"
-                  onClick={() => jumpToSearchQuestion(item)}
-                >
-                  <div className="sr-left">
-                    <span className="badge badge-id">{item.id}</span>
-                    <span className="badge badge-type">{item.type}</span>
-                    <span className="sr-topic">{item.topic}</span>
-                    <span className="sr-chapter">
-                      {item.chapterName}
-                      {item.questionPage ? ` • PDF p.${item.questionPage}` : ''}
-                    </span>
-                  </div>
-                  <span className="sr-go">Open &rarr;</span>
-                </button>
-              ))
+              searchMatches.map((item) => {
+                const att = stats.attempts[item.id];
+                const isBm = bookmarkSet.has(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="search-result-item"
+                    onClick={() => jumpToSearchQuestion(item)}
+                  >
+                    <div className="sr-left">
+                      <span className="badge badge-id">{item.id}</span>
+                      <span className="badge badge-type">{item.type}</span>
+                      {att ? (
+                        <span
+                          className={`sr-status-pill ${att.lastCorrect ? 'is-done' : 'is-wrong'}`}
+                        >
+                          {att.lastCorrect ? 'Correct' : 'Incorrect'}
+                        </span>
+                      ) : (
+                        <span className="sr-status-pill is-undone">Undone</span>
+                      )}
+                      {isBm && <Bookmark size={13} className="text-warning" fill="currentColor" />}
+                      <span className="sr-topic">{item.topic}</span>
+                      <span className="sr-chapter">
+                        {item.chapterName}
+                        {item.questionPage ? ` • PDF p.${item.questionPage}` : ''}
+                      </span>
+                    </div>
+                    <span className="sr-go">Open &rarr;</span>
+                  </button>
+                );
+              })
             )}
           </div>
         )}
@@ -456,7 +470,10 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
           <button
             type="button"
             className={`mode-card ${selectedMode === 'revision' ? 'selected' : ''}`}
-            onClick={() => setSelectedMode('revision')}
+            onClick={() => {
+              setSelectedMode('revision');
+              if (statusFilter === 'UNDONE') setStatusFilter('ALL');
+            }}
           >
             <div className="mode-icon mode-icon-revision">
               <RotateCcw size={20} />
@@ -513,7 +530,11 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
               id="status-filter-select"
               className={`status-select ${statusFilter !== 'ALL' ? 'is-filtered' : ''}`}
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+              onChange={(e) => {
+                const next = e.target.value as typeof statusFilter;
+                setStatusFilter(next);
+                if (next === 'UNDONE' && selectedMode === 'revision') setSelectedMode('practice');
+              }}
             >
               <option value="ALL">All questions ({questions.length})</option>
               <option value="UNDONE">Unattempted / Undone ({totalUndone})</option>
@@ -526,7 +547,13 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
             <button
               type="button"
               className={`pill-btn pill-sm ${statusFilter === 'UNDONE' ? 'active' : ''}`}
-              onClick={() => setStatusFilter((s) => (s === 'UNDONE' ? 'ALL' : 'UNDONE'))}
+              onClick={() => {
+                setStatusFilter((s) => {
+                  const next = s === 'UNDONE' ? 'ALL' : 'UNDONE';
+                  if (next === 'UNDONE' && selectedMode === 'revision') setSelectedMode('practice');
+                  return next;
+                });
+              }}
               title="Quick toggle to show only undone questions"
             >
               Undone Only ({totalUndone})
@@ -777,6 +804,8 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
                       ? `Revise (${st.matchingCount})`
                       : hasSubFilters
                       ? `Start (${st.matchingCount})`
+                      : selectedMode === 'test'
+                      ? 'Test Chapter'
                       : st.attempted > 0
                       ? 'Practice Chapter'
                       : 'Start Chapter'}

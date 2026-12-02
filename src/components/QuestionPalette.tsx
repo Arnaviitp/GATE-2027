@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bookmark, CheckCircle2, Flag, X, XCircle } from 'lucide-react';
+import { Bookmark, CheckCircle2, Flag, SkipForward, X, XCircle } from 'lucide-react';
 import type { Question, QuizMode, UserAnswer } from '../types';
 import { checkAnswer, isAnswerProvided } from '../utils/grading';
 
@@ -13,6 +13,7 @@ interface QuestionPaletteProps {
   skipped: Record<string, boolean>;
   bookmarks: Set<string>;
   onJumpTo: (index: number) => void;
+  onJumpNextUndone?: () => void;
   onFinishQuiz: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -28,6 +29,7 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
   skipped,
   bookmarks,
   onJumpTo,
+  onJumpNextUndone,
   onFinishQuiz,
   mobileOpen,
   onCloseMobile,
@@ -154,53 +156,84 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
         </div>
 
         <div className="palette-grid">
-          {questions.map((q, idx) => {
-            if (hasMockSections && sectionTab !== 'ALL' && q.section !== sectionTab) {
-              return null;
+          {(() => {
+            const buttons = questions
+              .map((q, idx) => {
+                if (hasMockSections && sectionTab !== 'ALL' && q.section !== sectionTab) {
+                  return null;
+                }
+                const isCurrent = idx === currentIndex;
+                const isSub = !!submitted[q.id];
+                const hasAns = isAnswerProvided(q, answers[q.id]);
+                const isDone = revealFeedback ? isSub : hasAns;
+                const isSkipped = !!skipped[q.id] && !hasAns && !isSub;
+                const isBookmarked = bookmarks.has(q.id);
+
+                if (paletteFilter === 'UNDONE' && isDone) return null;
+                if (paletteFilter === 'SAVED' && !isBookmarked) return null;
+
+                let statusCls = 'qnum-unvisited';
+                if (revealFeedback) {
+                  if (isSub) {
+                    statusCls = checkAnswer(q, answers[q.id]) ? 'qnum-correct' : 'qnum-incorrect';
+                  } else if (isSkipped) {
+                    statusCls = 'qnum-skipped';
+                  } else if (hasAns) {
+                    statusCls = 'qnum-draft';
+                  }
+                } else {
+                  if (hasAns) statusCls = 'qnum-answered';
+                  else if (isSkipped) statusCls = 'qnum-skipped';
+                }
+
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    className={`palette-btn ${statusCls} ${isCurrent ? 'is-current' : ''}`}
+                    onClick={() => {
+                      onJumpTo(idx);
+                      onCloseMobile();
+                    }}
+                    title={`${q.id} (${q.type}, ${q.marks}M)`}
+                  >
+                    <span>{idx + 1}</span>
+                    {isBookmarked && (
+                      <Bookmark size={10} className="palette-bm-icon" fill="currentColor" />
+                    )}
+                  </button>
+                );
+              })
+              .filter(Boolean);
+
+            if (buttons.length === 0) {
+              return (
+                <div className="palette-empty">
+                  {paletteFilter === 'UNDONE'
+                    ? 'All questions in this section are done!'
+                    : 'No saved questions in this section.'}
+                </div>
+              );
             }
-            const isCurrent = idx === currentIndex;
-            const isSub = !!submitted[q.id];
-            const hasAns = isAnswerProvided(q, answers[q.id]);
-            const isDone = revealFeedback ? isSub : hasAns;
-            const isSkipped = !!skipped[q.id] && !hasAns && !isSub;
-            const isBookmarked = bookmarks.has(q.id);
-
-            if (paletteFilter === 'UNDONE' && isDone) return null;
-            if (paletteFilter === 'SAVED' && !isBookmarked) return null;
-
-            let statusCls = 'qnum-unvisited';
-            if (revealFeedback) {
-              if (isSub) {
-                statusCls = checkAnswer(q, answers[q.id]) ? 'qnum-correct' : 'qnum-incorrect';
-              } else if (isSkipped) {
-                statusCls = 'qnum-skipped';
-              } else if (hasAns) {
-                statusCls = 'qnum-draft';
-              }
-            } else {
-              if (hasAns) statusCls = 'qnum-answered';
-              else if (isSkipped) statusCls = 'qnum-skipped';
-            }
-
-            return (
-              <button
-                key={q.id}
-                type="button"
-                className={`palette-btn ${statusCls} ${isCurrent ? 'is-current' : ''}`}
-                onClick={() => {
-                  onJumpTo(idx);
-                  onCloseMobile();
-                }}
-                title={`${q.id} (${q.type}, ${q.marks}M)`}
-              >
-                <span>{idx + 1}</span>
-                {isBookmarked && <Bookmark size={10} className="palette-bm-icon" fill="currentColor" />}
-              </button>
-            );
-          })}
+            return buttons;
+          })()}
         </div>
 
         <div className="palette-footer">
+          {onJumpNextUndone && questions.length - answeredCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-full btn-sm"
+              style={{ marginBottom: '0.45rem' }}
+              onClick={() => {
+                onJumpNextUndone();
+                onCloseMobile();
+              }}
+              title="Jump to next undone question (Shortcut: U)"
+            >
+              <SkipForward size={14} /> Next Undone ({questions.length - answeredCount})
+            </button>
+          )}
           <button type="button" className="btn btn-primary btn-full" onClick={onFinishQuiz}>
             {mode === 'test' && !testFinished ? (
               <>

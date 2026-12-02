@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Calculator as CalcIcon, Clock, Flame, HelpCircle, LayoutGrid, Trophy } from 'lucide-react';
 import chaptersData from './data/chapters.json';
 import questionsData from './data/questions.json';
@@ -80,10 +80,34 @@ export const App: React.FC = () => {
     saveGlobalStats(stats);
   }, [stats]);
 
-  // Persist active session
+  // Persist active session (throttle timer-only ticks to avoid 1Hz JSON.stringify stutter on 803-Q decks)
+  const lastSavedRef = useRef<number>(0);
   useEffect(() => {
+    if (!session) {
+      saveSession(null);
+      lastSavedRef.current = 0;
+      return;
+    }
     saveSession(session);
-  }, [session]);
+    lastSavedRef.current = Date.now();
+  }, [
+    session?.id,
+    session?.currentIndex,
+    session?.answers,
+    session?.submitted,
+    session?.skipped,
+    session?.testFinished,
+    session?.view,
+  ]);
+
+  useEffect(() => {
+    if (!session) return;
+    const now = Date.now();
+    if (now - lastSavedRef.current >= 5000) {
+      saveSession(session);
+      lastSavedRef.current = now;
+    }
+  }, [session?.elapsedSeconds]);
 
   const bookmarkSet = useMemo(() => new Set(stats.bookmarks), [stats.bookmarks]);
 
@@ -259,7 +283,7 @@ export const App: React.FC = () => {
       if (!prev) return prev;
       return { ...prev, currentIndex: Math.max(0, prev.currentIndex - 1), updatedAt: Date.now() };
     });
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleNext = useCallback(() => {
@@ -271,7 +295,7 @@ export const App: React.FC = () => {
         updatedAt: Date.now(),
       };
     });
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleJumpTo = useCallback((idx: number) => {
@@ -283,8 +307,25 @@ export const App: React.FC = () => {
         updatedAt: Date.now(),
       };
     });
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+
+  const handleJumpNextUndone = useCallback(() => {
+    if (!session || sessionQuestions.length === 0) return;
+    const total = sessionQuestions.length;
+    const reveal = session.mode !== 'test' || session.testFinished;
+    for (let offset = 1; offset <= total; offset++) {
+      const idx = (session.currentIndex + offset) % total;
+      const q = sessionQuestions[idx];
+      const isDone = reveal
+        ? !!session.submitted[q.id]
+        : isAnswerProvided(q, session.answers[q.id]);
+      if (!isDone) {
+        handleJumpTo(idx);
+        return;
+      }
+    }
+  }, [session, sessionQuestions, handleJumpTo]);
 
   const handleToggleBookmark = useCallback(() => {
     if (!currentQuestion) return;
@@ -405,6 +446,11 @@ export const App: React.FC = () => {
         setCalcOpen((v) => !v);
         return;
       }
+      if (e.key.toLowerCase() === 'u') {
+        e.preventDefault();
+        handleJumpNextUndone();
+        return;
+      }
       if (e.key === '?') {
         e.preventDefault();
         setShortcutsOpen((v) => !v);
@@ -465,6 +511,7 @@ export const App: React.FC = () => {
     handleNext,
     handleToggleBookmark,
     handleSkip,
+    handleJumpNextUndone,
     handleChangeAnswer,
     handleSubmitAnswer,
   ]);
@@ -611,6 +658,7 @@ export const App: React.FC = () => {
                 <span><strong>&larr; / &rarr;</strong> Previous / Next</span>
                 <span><strong>B</strong> Bookmark</span>
                 <span><strong>S</strong> Skip</span>
+                <span><strong>U</strong> Next Undone</span>
                 <span><strong>C</strong> Calculator</span>
               </div>
             )}
@@ -676,6 +724,7 @@ export const App: React.FC = () => {
               skipped={session.skipped}
               bookmarks={bookmarkSet}
               onJumpTo={handleJumpTo}
+              onJumpNextUndone={handleJumpNextUndone}
               onFinishQuiz={handleFinishQuiz}
               mobileOpen={mobilePaletteOpen}
               onCloseMobile={() => setMobilePaletteOpen(false)}

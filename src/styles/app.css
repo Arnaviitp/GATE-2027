@@ -2041,3 +2041,41 @@ body {
   border-color: var(--warning-border);
   color: var(--warning);
 }
+
+/* Smoothness & Polish */
+html {
+  scroll-behavior: smooth;
+}
+.progress-fill,
+.ch-progress-fill {
+  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.palette-empty {
+  grid-column: 1 / -1;
+  padding: 1.1rem 0.6rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border);
+}
+.sr-status-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.sr-status-pill.is-done {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.sr-status-pill.is-wrong {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.sr-status-pill.is-undone {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
