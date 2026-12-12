@@ -313,7 +313,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             <>
               <CheckCircle2 size={17} />
               <span>
-                Spot on! <strong>+{formatMarksValue(getQuestionEarnedMarks(question, answer))}</strong>{' '}
+                Jingle all the way! Spot on:{' '}
+                <strong>+{formatMarksValue(getQuestionEarnedMarks(question, answer))}</strong>{' '}
                 {question.marks === 1 ? 'Mark' : 'Marks'}
               </span>
             </>

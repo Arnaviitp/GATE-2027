@@ -18,7 +18,13 @@ import {
   getQuestionEarnedMarks,
   isAnswerProvided,
 } from './utils/grading';
-import { playCorrectSound, playIncorrectSound } from './utils/sound';
+import {
+  playCorrectSound,
+  playGiftUnwrapSound,
+  playIncorrectSound,
+  playStreakFanfare,
+} from './utils/sound';
+import { SnowfallOverlay, triggerFestiveBurst } from './components/SnowfallOverlay';
 import {
   loadGlobalStats,
   loadPreferences,
@@ -133,6 +139,14 @@ export const App: React.FC = () => {
     setPrefs((p) => ({ ...p, fontSize: p.fontSize === 'large' ? 'normal' : 'large' }));
   }, []);
 
+  const toggleSnow = useCallback(() => {
+    setPrefs((p) => ({ ...p, snowEnabled: !p.snowEnabled }));
+  }, []);
+
+  const toggleLights = useCallback(() => {
+    setPrefs((p) => ({ ...p, lightsEnabled: !p.lightsEnabled }));
+  }, []);
+
   const startQuiz = useCallback(
     ({
       scopeId,
@@ -227,8 +241,15 @@ export const App: React.FC = () => {
 
     const correct = checkAnswer(currentQuestion, ans);
     if (correct) {
-      playCorrectSound(prefs.soundEnabled);
-      setStreak((s) => s + 1);
+      const nextStreak = streak + 1;
+      setStreak(nextStreak);
+      if (nextStreak >= 3 && (nextStreak % 3 === 0 || nextStreak === 5 || nextStreak === 10)) {
+        playStreakFanfare(prefs.soundEnabled);
+        triggerFestiveBurst({ kind: 'streak', count: 44, y: 0.22 });
+      } else {
+        playCorrectSound(prefs.soundEnabled);
+        triggerFestiveBurst({ kind: 'sparkle', count: 22, y: 0.42 });
+      }
     } else {
       playIncorrectSound(prefs.soundEnabled);
       setStreak(0);
@@ -261,7 +282,7 @@ export const App: React.FC = () => {
         },
       };
     });
-  }, [session, currentQuestion, prefs.soundEnabled]);
+  }, [session, currentQuestion, prefs.soundEnabled, streak]);
 
   const handleSkip = useCallback(() => {
     if (!session || !currentQuestion) return;
@@ -372,8 +393,10 @@ export const App: React.FC = () => {
     setActiveView('results');
     setMobilePaletteOpen(false);
     setCalcOpen(false);
+    playGiftUnwrapSound(prefs.soundEnabled);
+    triggerFestiveBurst({ kind: 'gift', count: 46, y: 0.25 });
     window.scrollTo(0, 0);
-  }, [session, sessionQuestions]);
+  }, [session, sessionQuestions, prefs.soundEnabled]);
 
   // Quiz elapsed / countdown timer
   useEffect(() => {
@@ -551,6 +574,8 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell">
+      <SnowfallOverlay snowEnabled={prefs.snowEnabled} theme={prefs.theme} />
+
       <Header
         view={activeView}
         mode={session?.mode}
@@ -558,9 +583,13 @@ export const App: React.FC = () => {
         theme={prefs.theme}
         soundEnabled={prefs.soundEnabled}
         fontSize={prefs.fontSize}
+        snowEnabled={prefs.snowEnabled}
+        lightsEnabled={prefs.lightsEnabled}
         onToggleTheme={toggleTheme}
         onToggleSound={toggleSound}
         onToggleFontSize={toggleFontSize}
+        onToggleSnow={toggleSnow}
+        onToggleLights={toggleLights}
         onGoHome={handleGoHome}
       />
 
@@ -569,6 +598,7 @@ export const App: React.FC = () => {
           chapters={ALL_CHAPTERS}
           questions={ALL_QUESTIONS}
           stats={stats}
+          soundEnabled={prefs.soundEnabled}
           savedSession={resumeAvailable ? session : null}
           onResumeSession={handleResumeSession}
           onDiscardSession={handleDiscardSession}
@@ -598,7 +628,12 @@ export const App: React.FC = () => {
               <div className="hud-stats">
                 {session.mode !== 'test' && streak >= 2 && (
                   <span className="hud-chip hud-streak fade-in" title="Consecutive correct answers">
-                    <Flame size={14} /> {streak} Streak
+                    <Flame size={14} />{' '}
+                    {streak >= 10
+                      ? `${streak} Santa Mode!`
+                      : streak >= 5
+                      ? `${streak} Cocoa Streak`
+                      : `${streak} Sleigh Streak`}
                   </span>
                 )}
 

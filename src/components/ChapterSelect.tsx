@@ -29,11 +29,13 @@ import type {
   QuizSession,
   RevisionFilter,
 } from '../types';
+import { FestiveWorkshop } from './FestiveWorkshop';
 
 interface ChapterSelectProps {
   chapters: Chapter[];
   questions: Question[];
   stats: GlobalStats;
+  soundEnabled: boolean;
   savedSession: QuizSession | null;
   onResumeSession: () => void;
   onDiscardSession: () => void;
@@ -70,6 +72,7 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
   chapters,
   questions,
   stats,
+  soundEnabled,
   savedSession,
   onResumeSession,
   onDiscardSession,
@@ -315,6 +318,21 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
           </div>
         </section>
       )}
+
+      {/* Santa's Interactive Study Workshop */}
+      <FestiveWorkshop
+        questions={questions}
+        stats={stats}
+        soundEnabled={soundEnabled}
+        onLaunchChallenge={({ scopeId, scopeLabel, questionIds, mode }) =>
+          onStartQuiz({
+            scopeId,
+            scopeLabel,
+            questionIds,
+            mode,
+          })
+        }
+      />
 
       {/* Overall Dashboard Stats */}
       <section className="stats-strip" aria-label="Overall Progress">

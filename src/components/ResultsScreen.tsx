@@ -3,12 +3,15 @@ import {
   ArrowLeft,
   Award,
   Bookmark,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
+  Copy,
   RotateCcw,
   SkipForward,
+  Sparkles,
   Target,
   XCircle,
 } from 'lucide-react';
@@ -59,6 +62,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
 }) => {
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [copiedCard, setCopiedCard] = useState(false);
 
   const summary = useMemo(() => {
     let attempted = 0;
@@ -166,15 +170,40 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
 
   const subjectRows = Object.entries(summary.bySubject);
 
+  const holidayCheer =
+    summary.scorePct >= 75
+      ? 'North Pole Champion — Blazing like Rudolph!'
+      : summary.scorePct >= 45
+      ? 'Sleigh Star — Great Holiday Momentum!'
+      : 'Cozy Elf Practice — Review the solutions to level up!';
+
+  const handleCopyScorecard = async () => {
+    const text = [
+      `GATE CSE 2027 — Holiday Study Scorecard`,
+      `Set: ${scopeLabel}`,
+      `Score: ${formatMarksValue(summary.earnedMarks)} / ${summary.maxMarks} (${summary.scorePct}%)`,
+      `Accuracy: ${summary.accuracy}% (${summary.correct} correct, ${summary.incorrect} incorrect, ${summary.skippedCount} skipped)`,
+      `Time: ${formatDuration(elapsedSeconds)}`,
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCard(true);
+      window.setTimeout(() => setCopiedCard(false), 2400);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   return (
     <main className="container results-page fade-in">
-      <section className="results-hero">
+      <section className="results-hero results-hero-festive">
         <div className="results-hero-left">
           <div className="results-kicker">
-            <Award size={16} />
-            <span>{mode === 'test' ? 'Test Completed' : 'Session Summary'}</span>
+            <Sparkles size={15} />
+            <span>{mode === 'test' ? 'Holiday Test Completed' : 'Holiday Session Summary'}</span>
           </div>
           <h1>{scopeLabel}</h1>
+          <div className="results-cheer-line">{holidayCheer}</div>
           <p className="results-sub">
             Total Questions: {questions.length} &bull; Max Marks: {summary.maxMarks} &bull;{' '}
             <Clock size={14} style={{ verticalAlign: '-2px' }} /> {formatDuration(elapsedSeconds)}
@@ -252,6 +281,10 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
         )}
         <button type="button" className="btn btn-secondary" onClick={onRestartAll}>
           <RotateCcw size={16} /> Retake This Quiz
+        </button>
+        <button type="button" className="btn btn-secondary" onClick={handleCopyScorecard}>
+          {copiedCard ? <Check size={16} className="text-success" /> : <Copy size={16} />}
+          {copiedCard ? 'Scorecard Copied!' : 'Copy Festive Scorecard'}
         </button>
         <button type="button" className="btn btn-primary" onClick={onBackToChapters}>
           <ArrowLeft size={16} /> Back to Chapters

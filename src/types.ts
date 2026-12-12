@@ -101,4 +101,6 @@ export interface UserPreferences {
   theme: 'light' | 'dark';
   soundEnabled: boolean;
   fontSize: 'normal' | 'large';
+  snowEnabled: boolean;
+  lightsEnabled: boolean;
 }

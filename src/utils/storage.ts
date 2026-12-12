@@ -3,6 +3,36 @@ import type { GlobalStats, QuizSession, UserPreferences } from '../types';
 const SESSION_KEY = 'gate_cse_2027_session_v1';
 const STATS_KEY = 'gate_cse_2027_stats_v1';
 const PREFS_KEY = 'gate_cse_2027_prefs_v1';
+const FESTIVE_KEY = 'gate_cse_2027_festive_v1';
+
+export interface FestiveProgress {
+  openedGifts: string[];
+  starClicks: number;
+}
+
+export function loadFestiveProgress(): FestiveProgress {
+  try {
+    const raw = localStorage.getItem(FESTIVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        openedGifts: Array.isArray(parsed.openedGifts) ? parsed.openedGifts : [],
+        starClicks: typeof parsed.starClicks === 'number' ? parsed.starClicks : 0,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { openedGifts: [], starClicks: 0 };
+}
+
+export function saveFestiveProgress(fp: FestiveProgress): void {
+  try {
+    localStorage.setItem(FESTIVE_KEY, JSON.stringify(fp));
+  } catch {
+    // ignore
+  }
+}
 
 export function loadPreferences(): UserPreferences {
   try {
@@ -13,6 +43,8 @@ export function loadPreferences(): UserPreferences {
         theme: parsed.theme === 'dark' ? 'dark' : 'light',
         soundEnabled: parsed.soundEnabled !== false,
         fontSize: parsed.fontSize === 'large' ? 'large' : 'normal',
+        snowEnabled: parsed.snowEnabled !== false,
+        lightsEnabled: parsed.lightsEnabled !== false,
       };
     }
   } catch {
@@ -21,7 +53,13 @@ export function loadPreferences(): UserPreferences {
   const prefersDark =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  return { theme: prefersDark ? 'dark' : 'light', soundEnabled: true, fontSize: 'normal' };
+  return {
+    theme: prefersDark ? 'dark' : 'light',
+    soundEnabled: true,
+    fontSize: 'normal',
+    snowEnabled: true,
+    lightsEnabled: true,
+  };
 }
 
 export function savePreferences(prefs: UserPreferences): void {
