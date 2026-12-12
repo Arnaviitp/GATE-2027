@@ -25,6 +25,7 @@ import {
   playStreakFanfare,
 } from './utils/sound';
 import { SnowfallOverlay, triggerFestiveBurst } from './components/SnowfallOverlay';
+import { FestiveCornerScene } from './components/FestiveCornerScene';
 import {
   loadGlobalStats,
   loadPreferences,
@@ -575,6 +576,7 @@ export const App: React.FC = () => {
   return (
     <div className="app-shell">
       <SnowfallOverlay snowEnabled={prefs.snowEnabled} theme={prefs.theme} />
+      <FestiveCornerScene enabled={prefs.snowEnabled} soundEnabled={prefs.soundEnabled} />
 
       <Header
         view={activeView}

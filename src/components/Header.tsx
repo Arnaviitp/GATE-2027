@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   ArrowLeft,
   Moon,
-  Snowflake,
   Sparkles,
   Sun,
   TreePine,
@@ -108,11 +107,11 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             className={`icon-btn ${snowEnabled ? 'is-festive-active' : ''}`}
             onClick={onToggleSnow}
-            aria-label={snowEnabled ? 'Turn snowfall off' : 'Turn snowfall on'}
-            title={snowEnabled ? 'Snowfall On (click to pause)' : 'Snowfall Off (click to snow)'}
+            aria-label={snowEnabled ? 'Hide Christmas tree and Santa' : 'Show Christmas tree and Santa'}
+            title={snowEnabled ? 'Tree & Santa On (click to hide)' : 'Tree & Santa Off (click to show)'}
           >
-            <Snowflake size={16} />
-            <span className="icon-btn-label hide-sm">Snow</span>
+            <TreePine size={16} />
+            <span className="icon-btn-label hide-sm">Tree &amp; Santa</span>
           </button>
 
           <button
