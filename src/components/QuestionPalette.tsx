@@ -11,6 +11,7 @@ interface QuestionPaletteProps {
   answers: Record<string, UserAnswer>;
   submitted: Record<string, boolean>;
   skipped: Record<string, boolean>;
+  markedForReview?: Record<string, boolean>;
   bookmarks: Set<string>;
   onJumpTo: (index: number) => void;
   onJumpNextUndone?: () => void;
@@ -27,6 +28,7 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
   answers,
   submitted,
   skipped,
+  markedForReview = {},
   bookmarks,
   onJumpTo,
   onJumpNextUndone,
@@ -35,7 +37,7 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
   onCloseMobile,
 }) => {
   const [sectionTab, setSectionTab] = useState<'ALL' | 'GA' | 'TECH'>('ALL');
-  const [paletteFilter, setPaletteFilter] = useState<'ALL' | 'UNDONE' | 'SAVED'>('ALL');
+  const [paletteFilter, setPaletteFilter] = useState<'ALL' | 'UNDONE' | 'REVIEW' | 'SAVED'>('ALL');
   const revealFeedback = mode !== 'test' || testFinished;
 
   const hasMockSections =
@@ -47,12 +49,14 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
   let correctCount = 0;
   let incorrectCount = 0;
   let skippedCount = 0;
+  let reviewCount = 0;
   let bookmarkedCount = 0;
 
   for (const q of questions) {
     const hasAns = isAnswerProvided(q, answers[q.id]);
     const isSub = !!submitted[q.id];
     if (bookmarks.has(q.id)) bookmarkedCount++;
+    if (markedForReview[q.id]) reviewCount++;
     if (skipped[q.id] && !isSub && !hasAns) skippedCount++;
     if (revealFeedback ? isSub : hasAns) {
       answeredCount++;
@@ -127,11 +131,14 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
             <i className="dot dot-skipped" /> Skipped ({skippedCount})
           </span>
           <span className="legend-item">
+            <i className="dot dot-review" /> Review ({reviewCount})
+          </span>
+          <span className="legend-item">
             <i className="dot dot-bookmark" /> Saved ({bookmarkedCount})
           </span>
         </div>
 
-        <div className="palette-filter-pills" role="group" aria-label="Filter Navigator">
+        <div className="palette-filter-pills palette-filter-pills-4" role="group" aria-label="Filter Navigator">
           <button
             type="button"
             className={`sec-tab ${paletteFilter === 'ALL' ? 'active' : ''}`}
@@ -145,6 +152,13 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
             onClick={() => setPaletteFilter('UNDONE')}
           >
             Undone ({questions.length - answeredCount})
+          </button>
+          <button
+            type="button"
+            className={`sec-tab ${paletteFilter === 'REVIEW' ? 'active' : ''}`}
+            onClick={() => setPaletteFilter('REVIEW')}
+          >
+            Review ({reviewCount})
           </button>
           <button
             type="button"
@@ -167,9 +181,11 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
                 const hasAns = isAnswerProvided(q, answers[q.id]);
                 const isDone = revealFeedback ? isSub : hasAns;
                 const isSkipped = !!skipped[q.id] && !hasAns && !isSub;
+                const isReview = !!markedForReview[q.id];
                 const isBookmarked = bookmarks.has(q.id);
 
                 if (paletteFilter === 'UNDONE' && isDone) return null;
+                if (paletteFilter === 'REVIEW' && !isReview) return null;
                 if (paletteFilter === 'SAVED' && !isBookmarked) return null;
 
                 let statusCls = 'qnum-unvisited';
@@ -190,14 +206,17 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
                   <button
                     key={q.id}
                     type="button"
-                    className={`palette-btn ${statusCls} ${isCurrent ? 'is-current' : ''}`}
+                    className={`palette-btn ${statusCls} ${isReview ? 'is-review' : ''} ${isCurrent ? 'is-current' : ''}`}
                     onClick={() => {
                       onJumpTo(idx);
                       onCloseMobile();
                     }}
-                    title={`${q.id} (${q.type}, ${q.marks}M)`}
+                    title={`${q.id} (${q.type}, ${q.marks}M)${isReview ? ' • Marked for Review' : ''}`}
                   >
                     <span>{idx + 1}</span>
+                    {isReview && (
+                      <Flag size={10} className="palette-review-icon" fill="currentColor" />
+                    )}
                     {isBookmarked && (
                       <Bookmark size={10} className="palette-bm-icon" fill="currentColor" />
                     )}
@@ -211,6 +230,8 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
                 <div className="palette-empty">
                   {paletteFilter === 'UNDONE'
                     ? 'All questions in this section are done!'
+                    : paletteFilter === 'REVIEW'
+                    ? 'No questions marked for review.'
                     : 'No saved questions in this section.'}
                 </div>
               );

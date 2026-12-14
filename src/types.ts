@@ -65,7 +65,8 @@ export interface Chapter {
 export type QuizMode = 'practice' | 'test' | 'revision';
 export type RevisionFilter = 'both' | 'bookmarked' | 'incorrect';
 export type UserAnswer = string | string[];
-export type AppView = 'home' | 'quiz' | 'results';
+export type AppView = 'home' | 'quiz' | 'results' | 'attempts' | 'attempt_review';
+export type AttemptStatus = 'in_progress' | 'submitted';
 
 export interface QuizSession {
   id: string;
@@ -78,11 +79,66 @@ export interface QuizSession {
   answers: Record<string, UserAnswer>;
   submitted: Record<string, boolean>;
   skipped: Record<string, boolean>;
+  markedForReview?: Record<string, boolean>;
+  responseTimestamps?: Record<string, number>;
   testFinished: boolean;
   elapsedSeconds: number;
   countdownSeconds?: number | null;
+  durationSeconds?: number | null;
   view: AppView;
+  startedAt?: number;
+  submittedAt?: number | null;
+  version?: number;
   updatedAt: number;
+}
+
+export interface AttemptSummary {
+  totalQuestions: number;
+  attemptedCount: number;
+  correctCount: number;
+  incorrectCount: number;
+  unansweredCount: number;
+  score: number | null;
+  maxMarks: number;
+  accuracy: number;
+}
+
+export interface AttemptRecord {
+  id: string;
+  userId: string;
+  scopeId: string;
+  scopeLabel: string;
+  testCode?: string | null;
+  kind?: 'chapter' | 'mock' | 'practice';
+  mode: QuizMode;
+  revisionFilter?: RevisionFilter;
+  status: AttemptStatus;
+  questionIds: string[];
+  currentIndex: number;
+  answers: Record<string, UserAnswer>;
+  submitted: Record<string, boolean>;
+  skipped: Record<string, boolean>;
+  markedForReview: Record<string, boolean>;
+  responseTimestamps: Record<string, number>;
+  elapsedSeconds: number;
+  countdownSeconds: number | null;
+  durationSeconds: number | null;
+  isLegacyRecovered?: boolean;
+  timeRecorded?: boolean;
+  version: number;
+  startedAt: number;
+  updatedAt: number;
+  submittedAt: number | null;
+  summary?: AttemptSummary;
+}
+
+export type SyncStatus = 'synced' | 'syncing' | 'pending_retry' | 'offline';
+
+export interface SyncState {
+  status: SyncStatus;
+  pendingCount: number;
+  lastSyncedAt: number | null;
+  lastError: string | null;
 }
 
 export interface QuestionAttemptStat {

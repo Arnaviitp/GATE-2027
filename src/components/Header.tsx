@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  History,
   Moon,
   Sparkles,
   Sun,
@@ -17,6 +18,8 @@ interface HeaderProps {
   view: AppView;
   mode?: QuizMode;
   scopeLabel?: string;
+  attemptsCount?: number;
+  inProgressCount?: number;
   theme: 'light' | 'dark';
   soundEnabled: boolean;
   fontSize: 'normal' | 'large';
@@ -28,6 +31,7 @@ interface HeaderProps {
   onToggleSnow: () => void;
   onToggleLights: () => void;
   onGoHome: () => void;
+  onOpenAttempts: () => void;
 }
 
 const BULB_COLORS = ['red', 'gold', 'green', 'blue', 'red', 'gold', 'green', 'blue', 'red', 'gold', 'green', 'blue', 'red', 'gold', 'green', 'blue'];
@@ -36,6 +40,8 @@ export const Header: React.FC<HeaderProps> = ({
   view,
   mode,
   scopeLabel,
+  attemptsCount = 0,
+  inProgressCount = 0,
   theme,
   soundEnabled,
   fontSize,
@@ -47,6 +53,7 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleSnow,
   onToggleLights,
   onGoHome,
+  onOpenAttempts,
 }) => {
   const [dimmedBulbs, setDimmedBulbs] = useState<Record<number, boolean>>({});
 
@@ -69,12 +76,22 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="app-header">
       <div className="header-inner">
         <div className="header-left">
-          {view !== 'home' ? (
+          {view === 'attempt_review' ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={onOpenAttempts}
+              title="Back to My Attempts"
+            >
+              <ArrowLeft size={16} />
+              <span className="hide-xs">My Attempts</span>
+            </button>
+          ) : view !== 'home' ? (
             <button
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={onGoHome}
-              title="Back to Chapter Selection"
+              title="Back to Chapter Selection (your progress is saved)"
             >
               <ArrowLeft size={16} />
               <span className="hide-xs">Chapters</span>
@@ -90,10 +107,14 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="header-title">GATE CSE 2027 Quiz</span>
               <span className="holiday-header-pill">Holiday Edition</span>
             </div>
-            {view !== 'home' && scopeLabel ? (
+            {(view === 'quiz' || view === 'results') && scopeLabel ? (
               <div className="header-subtitle">
                 {scopeLabel} &bull; <span className={`mode-pill mode-${mode}`}>{modeLabel}</span>
               </div>
+            ) : view === 'attempts' ? (
+              <div className="header-subtitle">My Attempts &amp; Saved Progress History</div>
+            ) : view === 'attempt_review' && scopeLabel ? (
+              <div className="header-subtitle">Attempt Review &bull; {scopeLabel}</div>
             ) : (
               <div className="header-subtitle">
                 Interactive Question Bank &amp; Predicted Mock Tests
@@ -103,6 +124,23 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         <div className="header-actions">
+          <button
+            type="button"
+            className={`btn btn-sm nav-attempts-btn ${
+              view === 'attempts' || view === 'attempt_review' ? 'btn-primary' : 'btn-secondary'
+            }`}
+            onClick={onOpenAttempts}
+            title="View all saved, in-progress, and submitted attempts"
+          >
+            <History size={15} />
+            <span>My Attempts</span>
+            {attemptsCount > 0 && (
+              <span className="nav-count-badge">
+                {attemptsCount}
+                {inProgressCount > 0 ? ` (${inProgressCount} live)` : ''}
+              </span>
+            )}
+          </button>
           <button
             type="button"
             className={`icon-btn ${snowEnabled ? 'is-festive-active' : ''}`}

@@ -1,14 +1,27 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Calculator as CalcIcon, Clock, Flame, HelpCircle, LayoutGrid, Trophy } from 'lucide-react';
+import {
+  Calculator as CalcIcon,
+  Clock,
+  Cloud,
+  CloudOff,
+  Flame,
+  HelpCircle,
+  LayoutGrid,
+  RefreshCw,
+  Trophy,
+} from 'lucide-react';
 import chaptersData from './data/chapters.json';
 import questionsData from './data/questions.json';
 import type {
+  AppView,
+  AttemptRecord,
   Chapter,
   GlobalStats,
   Question,
   QuizMode,
   QuizSession,
   RevisionFilter,
+  SyncState,
   UserAnswer,
   UserPreferences,
 } from './types';
@@ -27,13 +40,32 @@ import {
 import { SnowfallOverlay, triggerFestiveBurst } from './components/SnowfallOverlay';
 import { FestiveCornerScene } from './components/FestiveCornerScene';
 import {
+  getOrCreateUserId,
+  isLegacyMigrationDone,
   loadGlobalStats,
+  loadLocalAttempts,
+  loadPendingSyncIds,
   loadPreferences,
   loadSession,
+  markLegacyMigrationDone,
   saveGlobalStats,
+  saveLocalAttempts,
+  savePendingSyncIds,
   savePreferences,
   saveSession,
 } from './utils/storage';
+import {
+  attemptToSession,
+  fetchGlobalStatsFromServer,
+  fetchServerAttempts,
+  flushAttemptKeepalive,
+  mergeAttemptRecords,
+  pushAttemptToServer,
+  recoverLegacyAttempts,
+  sessionToAttempt,
+  syncAttemptsBatch,
+  syncGlobalStatsToServer,
+} from './utils/attemptSync';
 import { Header } from './components/Header';
 import { ChapterSelect } from './components/ChapterSelect';
 import { QuestionCard } from './components/QuestionCard';
@@ -41,9 +73,12 @@ import { SolutionPanel } from './components/SolutionPanel';
 import { QuestionPalette } from './components/QuestionPalette';
 import { ResultsScreen } from './components/ResultsScreen';
 import { Calculator } from './components/Calculator';
+import { MyAttemptsPage } from './components/MyAttemptsPage';
+import { AttemptReviewPage } from './components/AttemptReviewPage';
 
 const ALL_CHAPTERS = chaptersData as unknown as Chapter[];
 const ALL_QUESTIONS = questionsData as unknown as Question[];
+const NAV_STATE_KEY = 'gate_cse_2027_nav_v1';
 
 function formatClock(sec: number): string {
   const safe = Math.max(0, sec);
@@ -56,24 +91,126 @@ function formatClock(sec: number): string {
   return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 }
 
+function loadSavedNav(): { view?: AppView; reviewAttemptId?: string | null } {
+  try {
+    const raw = localStorage.getItem(NAV_STATE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
+function saveNavState(view: AppView, reviewAttemptId: string | null): void {
+  try {
+    localStorage.setItem(NAV_STATE_KEY, JSON.stringify({ view, reviewAttemptId }));
+  } catch {
+    // ignore
+  }
+}
+
 export const App: React.FC = () => {
+  const userId = useMemo(() => getOrCreateUserId(), []);
+
   const questionMap = useMemo(() => {
     const map: Record<string, Question> = {};
     for (const q of ALL_QUESTIONS) map[q.id] = q;
     return map;
   }, []);
 
+  const chapterMap = useMemo(() => {
+    const map: Record<string, Chapter> = {};
+    for (const c of ALL_CHAPTERS) map[c.id] = c;
+    return map;
+  }, []);
+
   const [prefs, setPrefs] = useState<UserPreferences>(() => loadPreferences());
   const [stats, setStats] = useState<GlobalStats>(() => loadGlobalStats());
-  const [session, setSession] = useState<QuizSession | null>(() => loadSession());
-  const [activeView, setActiveView] = useState<'home' | 'quiz' | 'results'>(() => {
-    const restored = loadSession();
-    return restored ? restored.view : 'home';
-  });
+
+  const initialBootstrap = useMemo(() => {
+    const savedSession = loadSession();
+    const initialStats = loadGlobalStats();
+    const localAttempts = loadLocalAttempts();
+    const pending = loadPendingSyncIds();
+    const legacyDone = isLegacyMigrationDone();
+    const { attempts: recoveredMap, recoveredIds } = recoverLegacyAttempts({
+      existingAttempts: localAttempts,
+      session: savedSession,
+      stats: initialStats,
+      chapters: ALL_CHAPTERS,
+      questions: ALL_QUESTIONS,
+      questionMap,
+      chapterMap,
+      userId,
+      legacyAlreadyMigrated: legacyDone,
+    });
+
+    if (recoveredIds.length > 0) {
+      saveLocalAttempts(recoveredMap);
+    }
+    if (!legacyDone && (recoveredIds.length > 0 || Object.keys(initialStats.attempts).length > 0)) {
+      markLegacyMigrationDone();
+    }
+
+    const mergedPending = Array.from(new Set([...pending, ...recoveredIds]));
+    if (mergedPending.length !== pending.length) {
+      savePendingSyncIds(mergedPending);
+    }
+
+    const nav = loadSavedNav();
+    let initialView: AppView = savedSession ? savedSession.view : 'home';
+    let initialReviewId: string | null = null;
+    if (nav.view === 'attempts') {
+      initialView = 'attempts';
+    } else if (
+      nav.view === 'attempt_review' &&
+      nav.reviewAttemptId &&
+      recoveredMap[nav.reviewAttemptId]
+    ) {
+      initialView = 'attempt_review';
+      initialReviewId = nav.reviewAttemptId;
+    }
+
+    return {
+      savedSession,
+      attemptsMap: recoveredMap,
+      pendingIds: mergedPending,
+      initialView,
+      initialReviewId,
+    };
+  }, [questionMap, chapterMap, userId]);
+
+  const [session, setSession] = useState<QuizSession | null>(() => initialBootstrap.savedSession);
+  const [attemptsMap, setAttemptsMap] = useState<Record<string, AttemptRecord>>(
+    () => initialBootstrap.attemptsMap
+  );
+  const [pendingSyncIds, setPendingSyncIds] = useState<string[]>(() => initialBootstrap.pendingIds);
+  const [activeView, setActiveView] = useState<AppView>(() => initialBootstrap.initialView);
+  const [reviewAttemptId, setReviewAttemptId] = useState<string | null>(
+    () => initialBootstrap.initialReviewId
+  );
+
+  const [syncState, setSyncState] = useState<SyncState>(() => ({
+    status: typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'synced',
+    pendingCount: initialBootstrap.pendingIds.length,
+    lastSyncedAt: null,
+    lastError: null,
+  }));
+
   const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
   const [calcOpen, setCalcOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [streak, setStreak] = useState(0);
+
+  // Refs for reliable async / unload / retry access
+  const attemptsMapRef = useRef(attemptsMap);
+  attemptsMapRef.current = attemptsMap;
+  const pendingIdsRef = useRef(pendingSyncIds);
+  pendingIdsRef.current = pendingSyncIds;
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const retryAttemptCountRef = useRef(0);
+  const debounceTimerRef = useRef<number | null>(null);
 
   // Sync theme & font size to document root
   useEffect(() => {
@@ -82,41 +219,374 @@ export const App: React.FC = () => {
     savePreferences(prefs);
   }, [prefs]);
 
-  // Persist stats
+  // Persist nav view for attempts/attempt_review refresh recovery
+  useEffect(() => {
+    if (activeView === 'attempts' || activeView === 'attempt_review') {
+      saveNavState(activeView, reviewAttemptId);
+    } else {
+      saveNavState(activeView, null);
+    }
+  }, [activeView, reviewAttemptId]);
+
+  // Persist stats locally + push to server
+  const statsSyncTimerRef = useRef<number | null>(null);
   useEffect(() => {
     saveGlobalStats(stats);
-  }, [stats]);
+    if (statsSyncTimerRef.current) window.clearTimeout(statsSyncTimerRef.current);
+    statsSyncTimerRef.current = window.setTimeout(() => {
+      void syncGlobalStatsToServer(userId, stats);
+    }, 400);
+    return () => {
+      if (statsSyncTimerRef.current) window.clearTimeout(statsSyncTimerRef.current);
+    };
+  }, [stats, userId]);
 
-  // Persist active session (throttle timer-only ticks to avoid 1Hz JSON.stringify stutter on 803-Q decks)
-  const lastSavedRef = useRef<number>(0);
+  // Persist attemptsMap & pendingSyncIds to localStorage whenever they change
+  useEffect(() => {
+    saveLocalAttempts(attemptsMap);
+  }, [attemptsMap]);
+
+  useEffect(() => {
+    savePendingSyncIds(pendingSyncIds);
+    setSyncState((prev) => ({
+      ...prev,
+      pendingCount: pendingSyncIds.length,
+      status:
+        typeof navigator !== 'undefined' && !navigator.onLine
+          ? 'offline'
+          : pendingSyncIds.length > 0 && prev.status === 'synced'
+          ? 'pending_retry'
+          : prev.status,
+    }));
+  }, [pendingSyncIds]);
+
+  const markAttemptPending = useCallback((attemptId: string) => {
+    setPendingSyncIds((prev) => (prev.includes(attemptId) ? prev : [...prev, attemptId]));
+  }, []);
+
+  const syncSingleAttemptNow = useCallback(async (attempt: AttemptRecord) => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setSyncState((prev) => ({
+        ...prev,
+        status: 'offline',
+        lastError: 'Browser is offline',
+      }));
+      return false;
+    }
+
+    setSyncState((prev) => ({ ...prev, status: 'syncing', lastError: null }));
+    const res = await pushAttemptToServer(attempt);
+    if (res.ok && res.attempt) {
+      const serverAtt = res.attempt;
+      setAttemptsMap((prev) => {
+        const cur = prev[serverAtt.id];
+        if (!cur) return { ...prev, [serverAtt.id]: serverAtt };
+        return { ...prev, [serverAtt.id]: mergeAttemptRecords(cur, serverAtt, questionMap) };
+      });
+      setPendingSyncIds((prev) => prev.filter((id) => id !== attempt.id));
+      retryAttemptCountRef.current = 0;
+      setSyncState((prev) => ({
+        status: prev.pendingCount <= 1 ? 'synced' : 'pending_retry',
+        pendingCount: Math.max(0, prev.pendingCount - 1),
+        lastSyncedAt: Date.now(),
+        lastError: null,
+      }));
+      return true;
+    }
+
+    setSyncState((prev) => ({
+      ...prev,
+      status: typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'pending_retry',
+      lastError: 'Server sync failed — retrying automatically',
+    }));
+    return false;
+  }, [questionMap]);
+
+  const flushPendingQueue = useCallback(async () => {
+    const ids = pendingIdsRef.current;
+    if (ids.length === 0) return true;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setSyncState((prev) => ({ ...prev, status: 'offline' }));
+      return false;
+    }
+
+    const batch = ids.map((id) => attemptsMapRef.current[id]).filter(Boolean);
+    if (batch.length === 0) {
+      setPendingSyncIds([]);
+      return true;
+    }
+
+    setSyncState((prev) => ({ ...prev, status: 'syncing', lastError: null }));
+    const res = await syncAttemptsBatch(batch, userId);
+    if (res.ok && res.attempts) {
+      setAttemptsMap((prev) => {
+        const next = { ...prev };
+        for (const srv of res.attempts!) {
+          next[srv.id] = next[srv.id]
+            ? mergeAttemptRecords(next[srv.id], srv, questionMap)
+            : srv;
+        }
+        return next;
+      });
+      setPendingSyncIds((prev) => prev.filter((id) => !ids.includes(id)));
+      retryAttemptCountRef.current = 0;
+      setSyncState({
+        status: 'synced',
+        pendingCount: 0,
+        lastSyncedAt: Date.now(),
+        lastError: null,
+      });
+      return true;
+    }
+
+    setSyncState((prev) => ({
+      ...prev,
+      status: typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'pending_retry',
+      lastError: 'Temporary sync error — retrying automatically',
+    }));
+    return false;
+  }, [userId, questionMap]);
+
+  // Startup server hydration & merge (never loses local or server attempts)
+  useEffect(() => {
+    let cancelled = false;
+    const hydrate = async () => {
+      const [remoteAttempts, remoteStats] = await Promise.all([
+        fetchServerAttempts(userId),
+        fetchGlobalStatsFromServer(userId),
+      ]);
+      if (cancelled) return;
+
+      if (remoteStats) {
+        setStats((prev) => {
+          const mergedAttempts = { ...remoteStats.attempts };
+          for (const [qid, localStat] of Object.entries(prev.attempts)) {
+            const rem = mergedAttempts[qid];
+            if (!rem || (localStat.updatedAt || 0) >= (rem.updatedAt || 0)) {
+              mergedAttempts[qid] = localStat;
+            }
+          }
+          const mergedBookmarks = Array.from(
+            new Set([...remoteStats.bookmarks, ...prev.bookmarks])
+          );
+          return { attempts: mergedAttempts, bookmarks: mergedBookmarks };
+        });
+      }
+
+      if (remoteAttempts) {
+        const next: Record<string, AttemptRecord> = { ...attemptsMapRef.current };
+        const remoteById = new Map(remoteAttempts.map((r) => [r.id, r]));
+        const toUpload: AttemptRecord[] = [];
+
+        for (const rem of remoteAttempts) {
+          const loc = next[rem.id];
+          next[rem.id] = loc ? mergeAttemptRecords(loc, rem, questionMap) : rem;
+        }
+
+        for (const [id, loc] of Object.entries(next)) {
+          const rem = remoteById.get(id);
+          if (!rem || loc.updatedAt > rem.updatedAt || loc.version > rem.version) {
+            toUpload.push(loc);
+          }
+        }
+
+        setAttemptsMap(next);
+
+        if (toUpload.length > 0) {
+          const uploadedIds = new Set(toUpload.map((a) => a.id));
+          const syncRes = await syncAttemptsBatch(toUpload, userId);
+          if (!cancelled && syncRes.ok && syncRes.attempts) {
+            setAttemptsMap((prev) => {
+              const merged = { ...prev };
+              for (const srv of syncRes.attempts!) {
+                merged[srv.id] = merged[srv.id]
+                  ? mergeAttemptRecords(merged[srv.id], srv, questionMap)
+                  : srv;
+              }
+              return merged;
+            });
+            setPendingSyncIds((prev) => prev.filter((id) => !uploadedIds.has(id)));
+            setSyncState({
+              status: 'synced',
+              pendingCount: 0,
+              lastSyncedAt: Date.now(),
+              lastError: null,
+            });
+          }
+        } else {
+          setPendingSyncIds([]);
+          setSyncState({
+            status: 'synced',
+            pendingCount: 0,
+            lastSyncedAt: Date.now(),
+            lastError: null,
+          });
+        }
+      } else {
+        setSyncState((prev) => ({
+          ...prev,
+          status: typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'pending_retry',
+        }));
+      }
+    };
+
+    void hydrate();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, questionMap]);
+
+  // Automatic exponential-backoff retry for pending sync items + online event listener
+  useEffect(() => {
+    const onOnline = () => {
+      retryAttemptCountRef.current = 0;
+      void flushPendingQueue();
+    };
+    const onOffline = () => {
+      setSyncState((prev) => ({ ...prev, status: 'offline' }));
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [flushPendingQueue]);
+
+  useEffect(() => {
+    if (pendingSyncIds.length === 0) return;
+    const attemptNo = retryAttemptCountRef.current;
+    const delayMs = Math.min(30000, 3000 * Math.pow(2, attemptNo));
+    const timer = window.setTimeout(() => {
+      retryAttemptCountRef.current = Math.min(attemptNo + 1, 5);
+      void flushPendingQueue();
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [pendingSyncIds, flushPendingQueue]);
+
+  // Sync active session to localStorage + attemptsMap + server
+  const lastLocalSessionSaveRef = useRef<number>(0);
+  const lastServerTimerSyncRef = useRef<number>(0);
+
+  const commitSessionSnapshot = useCallback(
+    (sess: QuizSession, syncTiming: 'immediate' | 'debounced' | 'none') => {
+      saveSession(sess);
+      lastLocalSessionSaveRef.current = Date.now();
+      const attempt = sessionToAttempt(sess, userId, chapterMap, questionMap);
+      setAttemptsMap((prev) => {
+        const existing = prev[attempt.id];
+        if (existing?.status === 'submitted' && attempt.status !== 'submitted') {
+          return prev;
+        }
+        return { ...prev, [attempt.id]: attempt };
+      });
+      markAttemptPending(attempt.id);
+
+      if (syncTiming === 'immediate') {
+        if (debounceTimerRef.current) {
+          window.clearTimeout(debounceTimerRef.current);
+          debounceTimerRef.current = null;
+        }
+        void syncSingleAttemptNow(attempt);
+      } else if (syncTiming === 'debounced') {
+        if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = window.setTimeout(() => {
+          debounceTimerRef.current = null;
+          void syncSingleAttemptNow(attempt);
+        }, 250);
+      }
+    },
+    [userId, chapterMap, questionMap, markAttemptPending, syncSingleAttemptNow]
+  );
+
+  // Persist non-timer session updates immediately
+  const prevNonTimerSigRef = useRef<string>('');
   useEffect(() => {
     if (!session) {
       saveSession(null);
-      lastSavedRef.current = 0;
+      lastLocalSessionSaveRef.current = 0;
+      prevNonTimerSigRef.current = '';
       return;
     }
-    saveSession(session);
-    lastSavedRef.current = Date.now();
+    const sig = `${session.id}:${session.version ?? 1}:${session.currentIndex}:${session.view}:${session.testFinished}`;
+    if (sig !== prevNonTimerSigRef.current) {
+      prevNonTimerSigRef.current = sig;
+      // If user is typing NAT, commitSessionSnapshot is called with debounced in handleChangeAnswer;
+      // here we ensure localStorage & attemptsMap always stay in sync immediately.
+      saveSession(session);
+      lastLocalSessionSaveRef.current = Date.now();
+    }
+  }, [session]);
+
+  // Periodically flush timer ticks locally (every 2s) and to server (every 10s)
+  useEffect(() => {
+    if (!session || session.testFinished) return;
+    const now = Date.now();
+    if (now - lastLocalSessionSaveRef.current >= 2000) {
+      saveSession(session);
+      lastLocalSessionSaveRef.current = now;
+      const attempt = sessionToAttempt(session, userId, chapterMap, questionMap);
+      setAttemptsMap((prev) => ({ ...prev, [attempt.id]: attempt }));
+    }
+    if (now - lastServerTimerSyncRef.current >= 10000) {
+      lastServerTimerSyncRef.current = now;
+      const attempt = sessionToAttempt(session, userId, chapterMap, questionMap);
+      markAttemptPending(attempt.id);
+      void syncSingleAttemptNow(attempt);
+    }
   }, [
-    session?.id,
-    session?.currentIndex,
-    session?.answers,
-    session?.submitted,
-    session?.skipped,
+    session?.elapsedSeconds,
     session?.testFinished,
-    session?.view,
+    session,
+    userId,
+    chapterMap,
+    questionMap,
+    markAttemptPending,
+    syncSingleAttemptNow,
   ]);
 
+  // Flush progress reliably when closing tab, hiding page, or shutting down browser
   useEffect(() => {
-    if (!session) return;
-    const now = Date.now();
-    if (now - lastSavedRef.current >= 5000) {
-      saveSession(session);
-      lastSavedRef.current = now;
-    }
-  }, [session?.elapsedSeconds]);
+    const flushNow = () => {
+      const cur = sessionRef.current;
+      if (!cur) return;
+      saveSession(cur);
+      const attempt = sessionToAttempt(cur, userId, chapterMap, questionMap);
+      const nextMap = { ...attemptsMapRef.current, [attempt.id]: attempt };
+      saveLocalAttempts(nextMap);
+      flushAttemptKeepalive(attempt);
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushNow();
+    };
+
+    window.addEventListener('pagehide', flushNow);
+    window.addEventListener('beforeunload', flushNow);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flushNow);
+      window.removeEventListener('beforeunload', flushNow);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [userId, chapterMap, questionMap]);
 
   const bookmarkSet = useMemo(() => new Set(stats.bookmarks), [stats.bookmarks]);
+
+  const allAttemptsList = useMemo(
+    () =>
+      Object.values(attemptsMap).sort((a, b) => {
+        const ta = a.submittedAt ?? a.updatedAt ?? a.startedAt;
+        const tb = b.submittedAt ?? b.updatedAt ?? b.startedAt;
+        return tb - ta;
+      }),
+    [attemptsMap]
+  );
+
+  const inProgressCount = useMemo(
+    () => allAttemptsList.filter((a) => a.status === 'in_progress').length,
+    [allAttemptsList]
+  );
 
   const sessionQuestions = useMemo(() => {
     if (!session) return [];
@@ -167,8 +637,20 @@ export const App: React.FC = () => {
       initialIndex?: number;
     }) => {
       if (questionIds.length === 0) return;
+
+      // Flush any previous active session before starting a new one (never overwrite its AttemptRecord!)
+      if (sessionRef.current && !sessionRef.current.testFinished) {
+        commitSessionSnapshot(
+          { ...sessionRef.current, view: 'home', updatedAt: Date.now() },
+          'immediate'
+        );
+      }
+
+      const now = Date.now();
+      const uniqueId = `att_${now}_${Math.random().toString(36).slice(2, 7)}`;
+      const durationSec = durationMinutes ? durationMinutes * 60 : null;
       const newSession: QuizSession = {
-        id: `${Date.now()}`,
+        id: uniqueId,
         mode,
         revisionFilter,
         scopeId,
@@ -178,13 +660,93 @@ export const App: React.FC = () => {
         answers: {},
         submitted: {},
         skipped: {},
+        markedForReview: {},
+        responseTimestamps: {},
         testFinished: false,
         elapsedSeconds: 0,
-        countdownSeconds: durationMinutes ? durationMinutes * 60 : null,
+        countdownSeconds: durationSec,
+        durationSeconds: durationSec,
         view: 'quiz',
-        updatedAt: Date.now(),
+        startedAt: now,
+        submittedAt: null,
+        version: 1,
+        updatedAt: now,
       };
       setSession(newSession);
+      commitSessionSnapshot(newSession, 'immediate');
+      setActiveView('quiz');
+      setMobilePaletteOpen(false);
+      setCalcOpen(false);
+      setStreak(0);
+      window.scrollTo(0, 0);
+    },
+    [commitSessionSnapshot]
+  );
+
+  const handleGoHome = useCallback(() => {
+    if (sessionRef.current) {
+      if (sessionRef.current.testFinished) {
+        // Completed attempt is already saved permanently in attemptsMap + DB; clear only transient active session
+        setSession(null);
+        saveSession(null);
+      } else {
+        const updated: QuizSession = {
+          ...sessionRef.current,
+          view: 'home',
+          version: (sessionRef.current.version ?? 1) + 1,
+          updatedAt: Date.now(),
+        };
+        setSession(updated);
+        commitSessionSnapshot(updated, 'immediate');
+      }
+    }
+    setActiveView('home');
+    setMobilePaletteOpen(false);
+    setCalcOpen(false);
+    setShortcutsOpen(false);
+  }, [commitSessionSnapshot]);
+
+  const handleOpenAttempts = useCallback(() => {
+    if (sessionRef.current && !sessionRef.current.testFinished && activeView === 'quiz') {
+      const updated: QuizSession = {
+        ...sessionRef.current,
+        view: 'home',
+        version: (sessionRef.current.version ?? 1) + 1,
+        updatedAt: Date.now(),
+      };
+      setSession(updated);
+      commitSessionSnapshot(updated, 'immediate');
+    } else if (sessionRef.current?.testFinished) {
+      setSession(null);
+      saveSession(null);
+    }
+    setActiveView('attempts');
+    setMobilePaletteOpen(false);
+    setCalcOpen(false);
+    setShortcutsOpen(false);
+    window.scrollTo(0, 0);
+  }, [activeView, commitSessionSnapshot]);
+
+  const handleResumeSession = useCallback(() => {
+    if (!sessionRef.current) return;
+    const targetView = sessionRef.current.testFinished ? 'results' : 'quiz';
+    const updated: QuizSession = {
+      ...sessionRef.current,
+      view: targetView,
+      updatedAt: Date.now(),
+    };
+    setSession(updated);
+    saveSession(updated);
+    setActiveView(targetView);
+  }, []);
+
+  const handleResumeAttempt = useCallback(
+    (attemptId: string) => {
+      const att = attemptsMapRef.current[attemptId];
+      if (!att || att.status === 'submitted') return;
+      const restored = attemptToSession(att, 'quiz');
+      setSession(restored);
+      saveSession(restored);
       setActiveView('quiz');
       setMobilePaletteOpen(false);
       setCalcOpen(false);
@@ -194,50 +756,69 @@ export const App: React.FC = () => {
     []
   );
 
-  const handleGoHome = useCallback(() => {
-    setSession((prev) => (prev ? { ...prev, view: 'home', updatedAt: Date.now() } : null));
-    setActiveView('home');
+  const handleViewAttemptReview = useCallback((attemptId: string) => {
+    if (!attemptsMapRef.current[attemptId]) return;
+    setReviewAttemptId(attemptId);
+    setActiveView('attempt_review');
     setMobilePaletteOpen(false);
     setCalcOpen(false);
-    setShortcutsOpen(false);
-  }, []);
-
-  const handleResumeSession = useCallback(() => {
-    if (!session) return;
-    const targetView = session.testFinished ? 'results' : 'quiz';
-    setSession((prev) => (prev ? { ...prev, view: targetView, updatedAt: Date.now() } : null));
-    setActiveView(targetView);
-  }, [session]);
-
-  const handleDiscardSession = useCallback(() => {
-    setSession(null);
-    setActiveView('home');
+    window.scrollTo(0, 0);
   }, []);
 
   const handleChangeAnswer = useCallback(
     (ans: UserAnswer | undefined) => {
-      if (!session || !currentQuestion) return;
+      if (!sessionRef.current || !currentQuestion) return;
       const qid = currentQuestion.id;
-      setSession((prev) => {
-        if (!prev) return prev;
-        const nextAnswers = { ...prev.answers };
-        const nextSkipped = { ...prev.skipped };
-        if (ans === undefined) {
-          delete nextAnswers[qid];
-        } else {
-          nextAnswers[qid] = ans;
-          delete nextSkipped[qid];
-        }
-        return { ...prev, answers: nextAnswers, skipped: nextSkipped, updatedAt: Date.now() };
-      });
+      const now = Date.now();
+      const prev = sessionRef.current;
+      const nextAnswers = { ...prev.answers };
+      const nextSkipped = { ...prev.skipped };
+      if (ans === undefined) {
+        delete nextAnswers[qid];
+      } else {
+        nextAnswers[qid] = ans;
+        delete nextSkipped[qid];
+      }
+      const updated: QuizSession = {
+        ...prev,
+        answers: nextAnswers,
+        skipped: nextSkipped,
+        responseTimestamps: { ...(prev.responseTimestamps || {}), [qid]: now },
+        version: (prev.version ?? 1) + 1,
+        updatedAt: now,
+      };
+      setSession(updated);
+      commitSessionSnapshot(updated, currentQuestion.type === 'NAT' ? 'debounced' : 'immediate');
     },
-    [session, currentQuestion]
+    [currentQuestion, commitSessionSnapshot]
   );
 
-  const handleSubmitAnswer = useCallback(() => {
-    if (!session || !currentQuestion) return;
+  const handleToggleMarkForReview = useCallback(() => {
+    if (!sessionRef.current || !currentQuestion || sessionRef.current.testFinished) return;
     const qid = currentQuestion.id;
-    const ans = session.answers[qid];
+    const now = Date.now();
+    const prev = sessionRef.current;
+    const nextMarked = { ...(prev.markedForReview || {}) };
+    if (nextMarked[qid]) {
+      delete nextMarked[qid];
+    } else {
+      nextMarked[qid] = true;
+    }
+    const updated: QuizSession = {
+      ...prev,
+      markedForReview: nextMarked,
+      responseTimestamps: { ...(prev.responseTimestamps || {}), [qid]: now },
+      version: (prev.version ?? 1) + 1,
+      updatedAt: now,
+    };
+    setSession(updated);
+    commitSessionSnapshot(updated, 'immediate');
+  }, [currentQuestion, commitSessionSnapshot]);
+
+  const handleSubmitAnswer = useCallback(() => {
+    if (!sessionRef.current || !currentQuestion) return;
+    const qid = currentQuestion.id;
+    const ans = sessionRef.current.answers[qid];
     if (!isAnswerProvided(currentQuestion, ans)) return;
 
     const correct = checkAnswer(currentQuestion, ans);
@@ -256,81 +837,105 @@ export const App: React.FC = () => {
       setStreak(0);
     }
 
-    setSession((prev) => {
-      if (!prev) return prev;
-      const nextSkipped = { ...prev.skipped };
-      delete nextSkipped[qid];
-      return {
-        ...prev,
-        submitted: { ...prev.submitted, [qid]: true },
-        skipped: nextSkipped,
-        updatedAt: Date.now(),
-      };
-    });
+    const now = Date.now();
+    const prev = sessionRef.current;
+    const nextSkipped = { ...prev.skipped };
+    delete nextSkipped[qid];
+    const updated: QuizSession = {
+      ...prev,
+      submitted: { ...prev.submitted, [qid]: true },
+      skipped: nextSkipped,
+      responseTimestamps: { ...(prev.responseTimestamps || {}), [qid]: now },
+      version: (prev.version ?? 1) + 1,
+      updatedAt: now,
+    };
+    setSession(updated);
+    commitSessionSnapshot(updated, 'immediate');
 
-    setStats((prev) => {
-      const existing = prev.attempts[qid];
+    setStats((prevStats) => {
+      const existing = prevStats.attempts[qid];
       return {
-        ...prev,
+        ...prevStats,
         attempts: {
-          ...prev.attempts,
+          ...prevStats.attempts,
           [qid]: {
             lastCorrect: correct,
             lastAnswer: ans,
             attempts: (existing?.attempts || 0) + 1,
-            updatedAt: Date.now(),
+            updatedAt: now,
           },
         },
       };
     });
-  }, [session, currentQuestion, prefs.soundEnabled, streak]);
+  }, [currentQuestion, prefs.soundEnabled, streak, commitSessionSnapshot]);
 
   const handleSkip = useCallback(() => {
-    if (!session || !currentQuestion) return;
+    if (!sessionRef.current || !currentQuestion) return;
     const qid = currentQuestion.id;
-    setSession((prev) => {
-      if (!prev) return prev;
-      const nextIndex = Math.min(prev.currentIndex + 1, prev.questionIds.length - 1);
-      return {
-        ...prev,
-        skipped: { ...prev.skipped, [qid]: true },
-        currentIndex: nextIndex,
-        updatedAt: Date.now(),
-      };
-    });
-  }, [session, currentQuestion]);
+    const now = Date.now();
+    const prev = sessionRef.current;
+    const nextIndex = Math.min(prev.currentIndex + 1, prev.questionIds.length - 1);
+    const updated: QuizSession = {
+      ...prev,
+      skipped: { ...prev.skipped, [qid]: true },
+      currentIndex: nextIndex,
+      responseTimestamps: { ...(prev.responseTimestamps || {}), [qid]: now },
+      version: (prev.version ?? 1) + 1,
+      updatedAt: now,
+    };
+    setSession(updated);
+    commitSessionSnapshot(updated, 'immediate');
+  }, [currentQuestion, commitSessionSnapshot]);
 
   const handlePrev = useCallback(() => {
-    setSession((prev) => {
-      if (!prev) return prev;
-      return { ...prev, currentIndex: Math.max(0, prev.currentIndex - 1), updatedAt: Date.now() };
-    });
+    if (!sessionRef.current) return;
+    const prev = sessionRef.current;
+    const nextIndex = Math.max(0, prev.currentIndex - 1);
+    if (nextIndex === prev.currentIndex) return;
+    const updated: QuizSession = {
+      ...prev,
+      currentIndex: nextIndex,
+      version: (prev.version ?? 1) + 1,
+      updatedAt: Date.now(),
+    };
+    setSession(updated);
+    commitSessionSnapshot(updated, 'immediate');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [commitSessionSnapshot]);
 
   const handleNext = useCallback(() => {
-    setSession((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        currentIndex: Math.min(prev.questionIds.length - 1, prev.currentIndex + 1),
-        updatedAt: Date.now(),
-      };
-    });
+    if (!sessionRef.current) return;
+    const prev = sessionRef.current;
+    const nextIndex = Math.min(prev.questionIds.length - 1, prev.currentIndex + 1);
+    if (nextIndex === prev.currentIndex) return;
+    const updated: QuizSession = {
+      ...prev,
+      currentIndex: nextIndex,
+      version: (prev.version ?? 1) + 1,
+      updatedAt: Date.now(),
+    };
+    setSession(updated);
+    commitSessionSnapshot(updated, 'immediate');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [commitSessionSnapshot]);
 
-  const handleJumpTo = useCallback((idx: number) => {
-    setSession((prev) => {
-      if (!prev) return prev;
-      return {
+  const handleJumpTo = useCallback(
+    (idx: number) => {
+      if (!sessionRef.current) return;
+      const prev = sessionRef.current;
+      const nextIndex = Math.max(0, Math.min(idx, prev.questionIds.length - 1));
+      const updated: QuizSession = {
         ...prev,
-        currentIndex: Math.max(0, Math.min(idx, prev.questionIds.length - 1)),
+        currentIndex: nextIndex,
+        version: (prev.version ?? 1) + 1,
         updatedAt: Date.now(),
       };
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+      setSession(updated);
+      commitSessionSnapshot(updated, 'immediate');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [commitSessionSnapshot]
+  );
 
   const handleJumpNextUndone = useCallback(() => {
     if (!session || sessionQuestions.length === 0) return;
@@ -362,42 +967,46 @@ export const App: React.FC = () => {
   }, [currentQuestion]);
 
   const handleFinishQuiz = useCallback(() => {
-    if (!session) return;
+    const cur = sessionRef.current;
+    if (!cur) return;
+    const now = Date.now();
+    const qs = cur.questionIds.map((id) => questionMap[id]).filter(Boolean);
+
     setStats((prev) => {
       const nextAttempts = { ...prev.attempts };
-      for (const q of sessionQuestions) {
-        const ans = session.answers[q.id];
-        if (isAnswerProvided(q, ans) && (session.mode === 'test' || !session.submitted[q.id])) {
+      for (const q of qs) {
+        const ans = cur.answers[q.id];
+        if (isAnswerProvided(q, ans) && (cur.mode === 'test' || !cur.submitted[q.id])) {
           const ok = checkAnswer(q, ans);
           const existing = nextAttempts[q.id];
           nextAttempts[q.id] = {
             lastCorrect: ok,
             lastAnswer: ans,
             attempts: (existing?.attempts || 0) + 1,
-            updatedAt: Date.now(),
+            updatedAt: now,
           };
         }
       }
       return { ...prev, attempts: nextAttempts };
     });
 
-    setSession((prev) =>
-      prev
-        ? {
-            ...prev,
-            testFinished: true,
-            view: 'results',
-            updatedAt: Date.now(),
-          }
-        : null
-    );
+    const updated: QuizSession = {
+      ...cur,
+      testFinished: true,
+      view: 'results',
+      submittedAt: cur.submittedAt ?? now,
+      version: (cur.version ?? 1) + 1,
+      updatedAt: now,
+    };
+    setSession(updated);
+    commitSessionSnapshot(updated, 'immediate');
     setActiveView('results');
     setMobilePaletteOpen(false);
     setCalcOpen(false);
     playGiftUnwrapSound(prefs.soundEnabled);
     triggerFestiveBurst({ kind: 'gift', count: 46, y: 0.25 });
     window.scrollTo(0, 0);
-  }, [session, sessionQuestions, prefs.soundEnabled]);
+  }, [questionMap, prefs.soundEnabled, commitSessionSnapshot]);
 
   // Quiz elapsed / countdown timer
   useEffect(() => {
@@ -412,6 +1021,7 @@ export const App: React.FC = () => {
           ...prev,
           elapsedSeconds: nextElapsed,
           countdownSeconds: nextCountdown,
+          updatedAt: Date.now(),
         };
       });
     }, 1000);
@@ -460,6 +1070,11 @@ export const App: React.FC = () => {
         handleToggleBookmark();
         return;
       }
+      if (e.key.toLowerCase() === 'm' && !session.testFinished) {
+        e.preventDefault();
+        handleToggleMarkForReview();
+        return;
+      }
       if (e.key.toLowerCase() === 's' && !locked) {
         e.preventDefault();
         handleSkip();
@@ -492,7 +1107,6 @@ export const App: React.FC = () => {
           c: 'C',
           d: 'D',
         };
-        // Note: 'b' bookmarks above, so use 1-4 or A/C/D? Keep 1-4 for options so 'B' stays Bookmark cleanly!
         const numMap: Record<string, 'A' | 'B' | 'C' | 'D'> = {
           '1': 'A',
           '2': 'B',
@@ -534,6 +1148,7 @@ export const App: React.FC = () => {
     handlePrev,
     handleNext,
     handleToggleBookmark,
+    handleToggleMarkForReview,
     handleSkip,
     handleJumpNextUndone,
     handleChangeAnswer,
@@ -573,6 +1188,8 @@ export const App: React.FC = () => {
     session.countdownSeconds > 300 &&
     session.countdownSeconds <= 900;
 
+  const reviewedAttempt = reviewAttemptId ? attemptsMap[reviewAttemptId] : undefined;
+
   return (
     <div className="app-shell">
       <SnowfallOverlay snowEnabled={prefs.snowEnabled} theme={prefs.theme} />
@@ -581,7 +1198,11 @@ export const App: React.FC = () => {
       <Header
         view={activeView}
         mode={session?.mode}
-        scopeLabel={session?.scopeLabel}
+        scopeLabel={
+          activeView === 'attempt_review' ? reviewedAttempt?.scopeLabel : session?.scopeLabel
+        }
+        attemptsCount={allAttemptsList.length}
+        inProgressCount={inProgressCount}
         theme={prefs.theme}
         soundEnabled={prefs.soundEnabled}
         fontSize={prefs.fontSize}
@@ -593,6 +1214,7 @@ export const App: React.FC = () => {
         onToggleSnow={toggleSnow}
         onToggleLights={toggleLights}
         onGoHome={handleGoHome}
+        onOpenAttempts={handleOpenAttempts}
       />
 
       {activeView === 'home' && (
@@ -602,14 +1224,37 @@ export const App: React.FC = () => {
           stats={stats}
           soundEnabled={prefs.soundEnabled}
           savedSession={resumeAvailable ? session : null}
+          attempts={allAttemptsList}
           onResumeSession={handleResumeSession}
-          onDiscardSession={handleDiscardSession}
+          onResumeAttempt={handleResumeAttempt}
+          onOpenAttempts={handleOpenAttempts}
           onStartQuiz={startQuiz}
           onImportStats={(next) => setStats(next)}
           onResetStats={() => {
             setStats({ attempts: {}, bookmarks: [] });
             setSession(null);
+            saveSession(null);
           }}
+        />
+      )}
+
+      {activeView === 'attempts' && (
+        <MyAttemptsPage
+          attempts={allAttemptsList}
+          questionMap={questionMap}
+          syncState={syncState}
+          onRetrySync={() => void flushPendingQueue()}
+          onResumeAttempt={handleResumeAttempt}
+          onViewAttemptReview={handleViewAttemptReview}
+          onBackToChapters={() => setActiveView('home')}
+        />
+      )}
+
+      {activeView === 'attempt_review' && reviewedAttempt && (
+        <AttemptReviewPage
+          attempt={reviewedAttempt}
+          questionMap={questionMap}
+          onBackToAttempts={() => setActiveView('attempts')}
         />
       )}
 
@@ -628,6 +1273,30 @@ export const App: React.FC = () => {
               </div>
 
               <div className="hud-stats">
+                <span
+                  className={`hud-chip sync-chip sync-${syncState.status}`}
+                  title={
+                    syncState.status === 'synced'
+                      ? 'Progress saved locally and synced to server database'
+                      : syncState.lastError || 'Progress saved locally; syncing with server'
+                  }
+                >
+                  {syncState.status === 'synced' ? (
+                    <>
+                      <Cloud size={13} /> Saved
+                    </>
+                  ) : syncState.status === 'syncing' ? (
+                    <>
+                      <RefreshCw size={13} className="spin-icon" /> Saving...
+                    </>
+                  ) : (
+                    <>
+                      <CloudOff size={13} />{' '}
+                      {syncState.status === 'offline' ? 'Saved Offline' : 'Sync Pending'}
+                    </>
+                  )}
+                </span>
+
                 {session.mode !== 'test' && streak >= 2 && (
                   <span className="hud-chip hud-streak fade-in" title="Consecutive correct answers">
                     <Flame size={14} />{' '}
@@ -693,6 +1362,7 @@ export const App: React.FC = () => {
                 <span><strong>1–4</strong> Select option A–D</span>
                 <span><strong>Enter</strong> Submit answer</span>
                 <span><strong>&larr; / &rarr;</strong> Previous / Next</span>
+                <span><strong>M</strong> Mark for Review</span>
                 <span><strong>B</strong> Bookmark</span>
                 <span><strong>S</strong> Skip</span>
                 <span><strong>U</strong> Next Undone</span>
@@ -732,12 +1402,14 @@ export const App: React.FC = () => {
                 answer={session.answers[currentQuestion.id]}
                 isSubmitted={!!session.submitted[currentQuestion.id]}
                 isBookmarked={bookmarkSet.has(currentQuestion.id)}
+                isMarkedForReview={!!session.markedForReview?.[currentQuestion.id]}
                 onChangeAnswer={handleChangeAnswer}
                 onSubmitAnswer={handleSubmitAnswer}
                 onPrev={handlePrev}
                 onNext={handleNext}
                 onSkip={handleSkip}
                 onToggleBookmark={handleToggleBookmark}
+                onToggleMarkForReview={handleToggleMarkForReview}
                 onFinishQuiz={handleFinishQuiz}
                 onOpenPalette={() => setMobilePaletteOpen(true)}
               />
@@ -759,6 +1431,7 @@ export const App: React.FC = () => {
               answers={session.answers}
               submitted={session.submitted}
               skipped={session.skipped}
+              markedForReview={session.markedForReview}
               bookmarks={bookmarkSet}
               onJumpTo={handleJumpTo}
               onJumpNextUndone={handleJumpNextUndone}
@@ -805,8 +1478,11 @@ export const App: React.FC = () => {
               revisionFilter: session.revisionFilter,
             })
           }
+          onOpenAttemptReview={() => handleViewAttemptReview(session.id)}
+          onOpenAttempts={handleOpenAttempts}
           onBackToChapters={() => {
             setSession(null);
+            saveSession(null);
             setActiveView('home');
           }}
         />

@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   Filter,
   Flame,
+  History,
   Layers,
   Play,
   RotateCcw,
@@ -21,6 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type {
+  AttemptRecord,
   Chapter,
   GlobalStats,
   Question,
@@ -37,8 +39,10 @@ interface ChapterSelectProps {
   stats: GlobalStats;
   soundEnabled: boolean;
   savedSession: QuizSession | null;
+  attempts: AttemptRecord[];
   onResumeSession: () => void;
-  onDiscardSession: () => void;
+  onResumeAttempt: (attemptId: string) => void;
+  onOpenAttempts: () => void;
   onStartQuiz: (opts: {
     scopeId: string;
     scopeLabel: string;
@@ -74,8 +78,10 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
   stats,
   soundEnabled,
   savedSession,
+  attempts,
   onResumeSession,
-  onDiscardSession,
+  onResumeAttempt,
+  onOpenAttempts,
   onStartQuiz,
   onImportStats,
   onResetStats,
@@ -288,10 +294,15 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
     e.target.value = '';
   };
 
+  const latestInProgress = useMemo(() => {
+    if (savedSession && !savedSession.testFinished) return null;
+    return attempts.find((a) => a.status === 'in_progress') || null;
+  }, [attempts, savedSession]);
+
   return (
     <main className="container home-page">
       {/* Resume Session Banner */}
-      {savedSession && (
+      {savedSession ? (
         <section className="resume-banner fade-in" aria-label="Saved Session">
           <div className="resume-info">
             <div className="resume-badge">Saved Progress Found</div>
@@ -305,19 +316,54 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
           </div>
           <div className="resume-actions">
             <button type="button" className="btn btn-primary" onClick={onResumeSession}>
-              <Play size={16} /> Continue Quiz
+              <Play size={16} /> Continue {savedSession.mode === 'test' ? 'Test' : 'Quiz'}
             </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={onDiscardSession}
-              title="Discard saved active session"
-            >
-              <Trash2 size={16} /> Discard
+            <button type="button" className="btn btn-secondary" onClick={onOpenAttempts}>
+              <History size={16} /> My Attempts ({attempts.length})
             </button>
           </div>
         </section>
-      )}
+      ) : latestInProgress ? (
+        <section className="resume-banner fade-in" aria-label="Unfinished Attempt">
+          <div className="resume-info">
+            <div className="resume-badge">In-Progress Attempt Saved</div>
+            <h3>{latestInProgress.scopeLabel}</h3>
+            <p>
+              Mode: <strong>{latestInProgress.mode.toUpperCase()}</strong> &bull; Question{' '}
+              <strong>{latestInProgress.currentIndex + 1}</strong> of{' '}
+              <strong>{latestInProgress.questionIds.length}</strong> &bull; Answered:{' '}
+              <strong>{Object.keys(latestInProgress.answers).length}</strong>
+            </p>
+          </div>
+          <div className="resume-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => onResumeAttempt(latestInProgress.id)}
+            >
+              <Play size={16} /> Resume Test
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={onOpenAttempts}>
+              <History size={16} /> My Attempts ({attempts.length})
+            </button>
+          </div>
+        </section>
+      ) : attempts.length > 0 ? (
+        <section className="resume-banner resume-banner-history fade-in" aria-label="Attempt History">
+          <div className="resume-info">
+            <div className="resume-badge">Attempt History Ready</div>
+            <h3>You have {attempts.length} saved {attempts.length === 1 ? 'attempt' : 'attempts'}</h3>
+            <p>
+              Revisit your submitted mock tests, inspect selected vs correct answers, and study full solutions.
+            </p>
+          </div>
+          <div className="resume-actions">
+            <button type="button" className="btn btn-primary" onClick={onOpenAttempts}>
+              <History size={16} /> Open My Attempts
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       {/* Santa's Interactive Study Workshop */}
       <FestiveWorkshop

@@ -1,4 +1,4 @@
-import type { Question, UserAnswer } from '../types';
+import type { AttemptRecord, AttemptSummary, Question, UserAnswer } from '../types';
 
 export function isAnswerProvided(q: Question, ans: UserAnswer | undefined): boolean {
   if (ans === undefined || ans === null) return false;
@@ -79,4 +79,53 @@ export function formatUserAnswer(q: Question, ans: UserAnswer | undefined): stri
 export function formatMarksValue(val: number): string {
   const rounded = Math.round(val * 100) / 100;
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+}
+
+export function calculateAttemptSummary(
+  attempt: Pick<AttemptRecord, 'questionIds' | 'answers' | 'submitted' | 'mode' | 'status'>,
+  questionMap: Record<string, Question>
+): AttemptSummary {
+  const totalQuestions = attempt.questionIds.length;
+  let attemptedCount = 0;
+  let correctCount = 0;
+  let incorrectCount = 0;
+  let unansweredCount = 0;
+  let score = 0;
+  let maxMarks = 0;
+
+  const canEvaluate = attempt.status === 'submitted' || attempt.mode !== 'test';
+
+  for (const qid of attempt.questionIds) {
+    const q = questionMap[qid];
+    if (!q) continue;
+    maxMarks += q.marks;
+    const ans = attempt.answers[qid];
+    const hasAns = isAnswerProvided(q, ans);
+
+    if (hasAns) {
+      attemptedCount++;
+      if (canEvaluate && (attempt.status === 'submitted' || attempt.submitted[qid])) {
+        const ok = checkAnswer(q, ans);
+        score += getQuestionEarnedMarks(q, ans);
+        if (ok) correctCount++;
+        else incorrectCount++;
+      }
+    } else {
+      unansweredCount++;
+    }
+  }
+
+  const evaluatedCount = correctCount + incorrectCount;
+  const accuracy = evaluatedCount > 0 ? Math.round((correctCount / evaluatedCount) * 100) : 0;
+
+  return {
+    totalQuestions,
+    attemptedCount,
+    correctCount,
+    incorrectCount,
+    unansweredCount,
+    score: canEvaluate ? Math.round(score * 100) / 100 : null,
+    maxMarks: Math.round(maxMarks * 100) / 100,
+    accuracy,
+  };
 }

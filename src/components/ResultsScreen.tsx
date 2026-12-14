@@ -9,6 +9,8 @@ import {
   ChevronUp,
   Clock,
   Copy,
+  FileSearch,
+  History,
   RotateCcw,
   SkipForward,
   Sparkles,
@@ -36,6 +38,8 @@ interface ResultsScreenProps {
   onRetryIncorrect: (ids: string[]) => void;
   onRetryBookmarked: (ids: string[]) => void;
   onRestartAll: () => void;
+  onOpenAttemptReview?: () => void;
+  onOpenAttempts?: () => void;
   onBackToChapters: () => void;
 }
 
@@ -58,6 +62,8 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   onRetryIncorrect,
   onRetryBookmarked,
   onRestartAll,
+  onOpenAttemptReview,
+  onOpenAttempts,
   onBackToChapters,
 }) => {
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all');
@@ -286,6 +292,16 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           {copiedCard ? <Check size={16} className="text-success" /> : <Copy size={16} />}
           {copiedCard ? 'Scorecard Copied!' : 'Copy Festive Scorecard'}
         </button>
+        {onOpenAttemptReview && (
+          <button type="button" className="btn btn-secondary" onClick={onOpenAttemptReview}>
+            <FileSearch size={16} /> View Attempt &amp; Solutions
+          </button>
+        )}
+        {onOpenAttempts && (
+          <button type="button" className="btn btn-secondary" onClick={onOpenAttempts}>
+            <History size={16} /> My Attempts
+          </button>
+        )}
         <button type="button" className="btn btn-primary" onClick={onBackToChapters}>
           <ArrowLeft size={16} /> Back to Chapters
         </button>

@@ -1,13 +1,29 @@
-import type { GlobalStats, QuizSession, UserPreferences } from '../types';
+import type { AttemptRecord, GlobalStats, QuizSession, UserPreferences } from '../types';
 
 const SESSION_KEY = 'gate_cse_2027_session_v1';
 const STATS_KEY = 'gate_cse_2027_stats_v1';
 const PREFS_KEY = 'gate_cse_2027_prefs_v1';
 const FESTIVE_KEY = 'gate_cse_2027_festive_v1';
+const USER_ID_KEY = 'gate_cse_2027_user_id_v1';
+const ATTEMPTS_KEY = 'gate_cse_2027_attempts_v1';
+const PENDING_SYNC_KEY = 'gate_cse_2027_pending_sync_v1';
+const LEGACY_MIGRATED_KEY = 'gate_cse_2027_legacy_migrated_v1';
 
 export interface FestiveProgress {
   openedGifts: string[];
   starClicks: number;
+}
+
+export function getOrCreateUserId(): string {
+  try {
+    const existing = localStorage.getItem(USER_ID_KEY);
+    if (existing && existing.trim()) return existing.trim();
+    const fallback = 'local-student';
+    localStorage.setItem(USER_ID_KEY, fallback);
+    return fallback;
+  } catch {
+    return 'local-student';
+  }
 }
 
 export function loadFestiveProgress(): FestiveProgress {
@@ -115,6 +131,64 @@ export function saveSession(session: QuizSession | null): void {
     } else {
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     }
+  } catch {
+    // ignore
+  }
+}
+
+export function loadLocalAttempts(): Record<string, AttemptRecord> {
+  try {
+    const raw = localStorage.getItem(ATTEMPTS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, AttemptRecord>;
+    }
+  } catch {
+    // ignore
+  }
+  return {};
+}
+
+export function saveLocalAttempts(attempts: Record<string, AttemptRecord>): void {
+  try {
+    localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadPendingSyncIds(): string[] {
+  try {
+    const raw = localStorage.getItem(PENDING_SYNC_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function savePendingSyncIds(ids: string[]): void {
+  try {
+    const unique = Array.from(new Set(ids));
+    localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(unique));
+  } catch {
+    // ignore
+  }
+}
+
+export function isLegacyMigrationDone(): boolean {
+  try {
+    return localStorage.getItem(LEGACY_MIGRATED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markLegacyMigrationDone(): void {
+  try {
+    localStorage.setItem(LEGACY_MIGRATED_KEY, '1');
   } catch {
     // ignore
   }

@@ -32,12 +32,14 @@ interface QuestionCardProps {
   answer: UserAnswer | undefined;
   isSubmitted: boolean;
   isBookmarked: boolean;
+  isMarkedForReview?: boolean;
   onChangeAnswer: (ans: UserAnswer | undefined) => void;
   onSubmitAnswer: () => void;
   onPrev: () => void;
   onNext: () => void;
   onSkip: () => void;
   onToggleBookmark: () => void;
+  onToggleMarkForReview?: () => void;
   onFinishQuiz: () => void;
   onOpenPalette: () => void;
 }
@@ -53,12 +55,14 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   answer,
   isSubmitted,
   isBookmarked,
+  isMarkedForReview = false,
   onChangeAnswer,
   onSubmitAnswer,
   onPrev,
   onNext,
   onSkip,
   onToggleBookmark,
+  onToggleMarkForReview,
   onFinishQuiz,
   onOpenPalette,
 }) => {
@@ -142,6 +146,23 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         </div>
 
         <div className="q-top-actions">
+          {!testFinished && onToggleMarkForReview && (
+            <button
+              type="button"
+              className={`btn btn-sm btn-review-mark ${isMarkedForReview ? 'active' : ''}`}
+              onClick={onToggleMarkForReview}
+              aria-pressed={isMarkedForReview}
+              title={
+                isMarkedForReview
+                  ? 'Remove Mark for Review (Shortcut: M)'
+                  : 'Mark this question for later review (Shortcut: M)'
+              }
+            >
+              <Flag size={15} fill={isMarkedForReview ? 'currentColor' : 'none'} />
+              <span>{isMarkedForReview ? 'Marked for Review' : 'Mark for Review'}</span>
+            </button>
+          )}
+
           <button
             type="button"
             className={`btn btn-sm btn-bookmark ${isBookmarked ? 'active' : ''}`}
