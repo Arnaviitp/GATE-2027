@@ -166,5 +166,17 @@
     "totalMarks": 100,
     "durationMinutes": 180,
     "description": "GATE CSE 2027 – Predicted Mock Test 3 (High-Difficulty NAT-Heavy Rank-Decider Paper)"
+  },
+  {
+    "id": "mock_4",
+    "name": "Mock Test 4",
+    "shortCode": "M4",
+    "sectionNumber": "7.4",
+    "kind": "mock",
+    "color": "#0e7490",
+    "questionCount": 65,
+    "totalMarks": 100,
+    "durationMinutes": 180,
+    "description": "GATE 2027 Mock Test (CSE) • Curated by Ojasvi Verma (IIT Bombay Alum) • Official Pattern"
   }
 ]

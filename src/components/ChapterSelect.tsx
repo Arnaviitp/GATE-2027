@@ -884,7 +884,7 @@ export const ChapterSelect: React.FC<ChapterSelectProps> = ({
       {/* Mock Tests Section */}
       <section className="chapters-section" aria-label="Full-Length Predicted Mock Tests">
         <div className="section-heading">
-          <h2>4. Full-Length Predicted Mock Tests (Part 7 &bull; 3 Papers)</h2>
+          <h2>4. Full-Length Predicted Mock Tests ({mockChapters.length} Papers)</h2>
           <span className="section-hint">Official 65-Question, 100-Mark, 180-Min GATE CSE Pattern</span>
         </div>
 
